@@ -251,4 +251,6 @@ def test_public_pages(client):
     assert "аккаунтов" in privacy.text
     support = client.get("/support")
     assert support.status_code == 200
+    assert "Пожаловаться" in support.text
+    assert "SUPPORT_EMAIL" not in support.text
     assert "User-agent" in client.get("/robots.txt").text
