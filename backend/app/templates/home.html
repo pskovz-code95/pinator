@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Пинатор{% endblock %}
+{% block body %}
+<main>
+  <h1>Пинатор</h1>
+  <p class="muted">Сервер дневной цитаты. Само приложение живёт на iPhone. Здесь только то, что проходит к читателям после проверки.</p>
+  <div class="card">
+    <p class="quote">Одна мысль в день. Чужие тексты не публикуются сами.</p>
+  </div>
+  <p class="row">
+    <a class="button" href="/admin">Модерация</a>
+    <a class="button ghost" href="/privacy">Конфиденциальность</a>
+    <a class="button ghost" href="/support">Поддержка</a>
+  </p>
+</main>
+{% endblock %}

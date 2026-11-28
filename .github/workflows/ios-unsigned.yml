@@ -1,0 +1,66 @@
+name: Unsigned IPA
+
+# Неподписанный IPA для iloader / AltStore / SideStore.
+# Платный Apple Developer Program не нужен.
+# Артефакт есть у каждого запуска. GitHub Release — только на теге v*.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  unsigned-ipa:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode 26
+        run: |
+          set -euo pipefail
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Ограничения бесплатной подписи
+        run: sh scripts/check-sideload-ready.sh
+
+      - name: Сборка без подписи
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project ios/Pinator.xcodeproj \
+            -scheme Pinator \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Упаковать Payload/*.app в IPA
+        run: sh scripts/package-unsigned-ipa.sh "$RUNNER_TEMP/DerivedData" dist/Pinator-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pinator-unsigned-ipa
+          path: dist/Pinator-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/Pinator-unsigned.ipa
+          generate_release_notes: true
+          body: |
+            Неподписанный IPA «Пинатора». Платный аккаунт Apple не нужен.
+            Установите через iloader своим Apple ID. Подпись бесплатного аккаунта живёт 7 дней.

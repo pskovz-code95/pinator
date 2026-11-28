@@ -1,0 +1,55 @@
+name: iOS
+
+# Сборка без подписи и юнит-тесты. Apple ID не нужен.
+# App Store с апреля 2026 принимает сборки Xcode 26+, поэтому берём macos-26.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode 26
+        run: |
+          set -euo pipefail
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Ограничения бесплатной подписи
+        run: sh scripts/check-sideload-ready.sh
+
+      - name: Сборка и тесты для симулятора
+        run: |
+          set -euo pipefail
+          DERIVED="$RUNNER_TEMP/DerivedData"
+          xcodebuild \
+            -project ios/Pinator.xcodeproj \
+            -scheme Pinator \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$DERIVED" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build-for-testing
+          UDID=$(xcrun simctl list devices available | sed -nE 's/.*iPhone[^()]*\(([0-9A-Fa-f-]{36})\).*/\1/p' | head -1 || true)
+          if [ -n "$UDID" ]; then
+            xcodebuild \
+              -project ios/Pinator.xcodeproj \
+              -scheme Pinator \
+              -configuration Debug \
+              -destination "id=$UDID" \
+              -derivedDataPath "$DERIVED" \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              test-without-building
+          else
+            echo "Симулятор iPhone не найден, тесты не запущены. Сборка уже прошла."
+          fi

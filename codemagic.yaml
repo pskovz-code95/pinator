@@ -1,0 +1,110 @@
+# Два сценария:
+#   ios-verify     — сборка без подписи на каждый push в main, секреты не нужны
+#   ios-testflight — подпись и TestFlight, запускается вручную
+#
+# Перед ios-testflight:
+#   1. В Codemagic создайте интеграцию App Store Connect с именем ровно
+#      PINATOR_APP_STORE_CONNECT (роль ключа — Admin).
+#   2. Создайте группу переменных pinator_credentials и секрет
+#      CERTIFICATE_PRIVATE_KEY — PEM-ключ, см. README.
+#   3. Идентификатор приложения возьмётся из ios/Config/Shared.xcconfig.
+#      Он должен совпадать с App ID в Apple Developer.
+
+workflows:
+  ios-verify:
+    name: iOS без подписи
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+    environment:
+      xcode: latest
+      vars:
+        XCODE_SCHEME: Pinator
+    scripts:
+      - name: Версия Xcode
+        script: xcodebuild -version
+      - name: Ограничения бесплатной подписи
+        script: sh scripts/check-sideload-ready.sh
+      - name: Сборка для симулятора без подписи
+        script: |
+          xcodebuild \
+            -project "$CM_BUILD_DIR/ios/Pinator.xcodeproj" \
+            -scheme "$XCODE_SCHEME" \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+    artifacts:
+      - /tmp/xcodebuild_logs/*.log
+
+  ios-testflight:
+    name: iOS TestFlight
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    # Вручную из интерфейса Codemagic. На каждый push не стартует.
+    triggering:
+      events: []
+    integrations:
+      app_store_connect: PINATOR_APP_STORE_CONNECT
+    environment:
+      xcode: latest
+      groups:
+        - pinator_credentials
+      vars:
+        XCODE_SCHEME: Pinator
+        # Числовой Apple ID приложения из App Store Connect → Сведения.
+        # Пока 0 — номер сборки не увеличивается автоматически.
+        APP_STORE_APPLE_ID: "0"
+    scripts:
+      - name: Идентификатор из xcconfig
+        script: |
+          set -euo pipefail
+          BUNDLE_ID=$(sed -n 's/^PRODUCT_BUNDLE_IDENTIFIER *= *//p' ios/Config/Shared.xcconfig | tr -d '[:space:]')
+          test -n "$BUNDLE_ID"
+          echo "BUNDLE_ID=$BUNDLE_ID" >> "$CM_ENV"
+          echo "Собираем $BUNDLE_ID"
+      - name: Связка ключей
+        script: keychain initialize
+      - name: Сертификат и профиль
+        script: |
+          set -euo pipefail
+          test -n "${CERTIFICATE_PRIVATE_KEY:-}"
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+      - name: Сертификат в связку
+        script: keychain add-certificates
+      - name: Профили в проект
+        script: xcode-project use-profiles --project "$CM_BUILD_DIR/ios/Pinator.xcodeproj"
+      - name: Номер сборки
+        script: |
+          set -euo pipefail
+          if [ "${APP_STORE_APPLE_ID}" = "0" ] || [ -z "${APP_STORE_APPLE_ID}" ]; then
+            echo "APP_STORE_APPLE_ID не задан, номер сборки остаётся из проекта."
+            exit 0
+          fi
+          cd "$CM_BUILD_DIR/ios"
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          agvtool new-version -all $((LATEST + 1))
+      - name: IPA
+        script: |
+          xcode-project build-ipa \
+            --project "$CM_BUILD_DIR/ios/Pinator.xcodeproj" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Модерация — Пинатор{% endblock %}
+{% block body %}
+<main>
+  <div class="row" style="justify-content: space-between;">
+    <h1>Модерация</h1>
+    <form method="post" action="/admin/logout" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="ghost" type="submit">Выйти</button>
+    </form>
+  </div>
+  <p class="stats">
+    <span>ожидают {{ totals.pending }}</span>
+    <span>в ротации {{ totals.approved }}</span>
+    <span>отклонены {{ totals.rejected }}</span>
+    <span>жалоб {{ totals.reports }}</span>
+  </p>
+  {% if notice %}<p class="notice">{{ notice }}</p>{% endif %}
+  <nav class="tabs">
+    <a href="/admin?status=pending" class="{{ 'on' if status == 'pending' else '' }}">Ожидают</a>
+    <a href="/admin?status=approved" class="{{ 'on' if status == 'approved' else '' }}">В ротации</a>
+    <a href="/admin?status=rejected" class="{{ 'on' if status == 'rejected' else '' }}">Отклонённые</a>
+  </nav>
+
+  <details class="card">
+    <summary><strong>Добавить цитату сразу в ротацию</strong></summary>
+    <form method="post" action="/admin/quotes">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="text">Текст</label>
+      <textarea id="text" name="text" required maxlength="800" placeholder="Цитата или пословица"></textarea>
+      <label for="author">Автор, если есть</label>
+      <input id="author" name="author" type="text" maxlength="80" placeholder="Например, Тайская пословица">
+      <p><button type="submit">Опубликовать</button></p>
+    </form>
+  </details>
+
+  {% if not rows %}
+    <p class="muted">В этом разделе пусто.</p>
+  {% endif %}
+  {% for row in rows %}
+    <article class="card">
+      <p class="quote">{{ row.text }}</p>
+      {% if row.author %}<p class="author">{{ row.author }}</p>{% endif %}
+      <p class="muted">{{ source_label.get(row.source, row.source) }} · {{ row.created_at[:10] }}</p>
+      {% if row.report_count %}
+        <p><span class="badge">Жалобы: {{ row.report_count }}</span></p>
+      {% endif %}
+      <div class="row">
+        {% if row.status != 'approved' %}
+          <form method="post" action="/admin/quotes/{{ row.id }}/approve" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="good small" type="submit">Одобрить</button>
+          </form>
+        {% endif %}
+        {% if row.status != 'rejected' %}
+          <form method="post" action="/admin/quotes/{{ row.id }}/reject" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="bad small" type="submit">Отклонить</button>
+          </form>
+        {% endif %}
+        <a class="button ghost small" href="/admin/quotes/{{ row.id }}">Изменить</a>
+        <form method="post" action="/admin/quotes/{{ row.id }}/delete" class="inline" onsubmit="return confirm('Удалить цитату безвозвратно?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="ghost small" type="submit">Удалить</button>
+        </form>
+      </div>
+    </article>
+  {% endfor %}
+  <p><a href="/admin/export.json">Скачать резервную копию JSON</a></p>
+</main>
+{% endblock %}

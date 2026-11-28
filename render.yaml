@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: pinator
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: PINATOR_ENV
+        value: production
+      - key: DATABASE_PATH
+        value: /data/pinator.db
+      - key: TRUST_PROXY
+        value: "1"
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: SUPPORT_EMAIL
+        sync: false
+    disk:
+      name: pinator-data
+      mountPath: /data
+      sizeGB: 1

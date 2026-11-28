@@ -1,0 +1,9 @@
+// Единственное место, где задаются идентификатор и адрес сервера по умолчанию.
+// Для своего iPhone замените идентификатор, например: com.ivanov.pinator
+// Для App Store он должен совпасть с записью в App Store Connect.
+// Team ID нужен только для подписи в TestFlight. Для iloader оставьте пустым.
+// https:// в xcconfig пишется как https:/$()/  — иначе // считается комментарием.
+
+PRODUCT_BUNDLE_IDENTIFIER = app.pinator.daily
+DEVELOPMENT_TEAM =
+API_BASE_URL = https:/$()/pinator.example.com

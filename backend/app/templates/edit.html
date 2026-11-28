@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Правка — Пинатор{% endblock %}
+{% block body %}
+<main>
+  <p><a href="/admin?status={{ row.status }}">← К списку</a></p>
+  <h1>Правка</h1>
+  <p class="muted">Правка меняет текст и в уже прошедших днях: архив читает ту же запись.</p>
+  <form method="post" action="/admin/quotes/{{ row.id }}" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="text">Текст</label>
+    <textarea id="text" name="text" required maxlength="800">{{ row.text }}</textarea>
+    <label for="author">Автор</label>
+    <input id="author" name="author" type="text" maxlength="80" value="{{ row.author or '' }}">
+    <p><button type="submit">Сохранить</button></p>
+  </form>
+</main>
+{% endblock %}

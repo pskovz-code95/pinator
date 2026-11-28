@@ -1,0 +1,18 @@
+services:
+  pinator:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      PINATOR_ENV: production
+      DATABASE_PATH: /data/pinator.db
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Задайте ADMIN_PASSWORD}
+      SESSION_SECRET: ${SESSION_SECRET:?Задайте SESSION_SECRET}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      TRUST_PROXY: "1"
+    volumes:
+      - pinator-data:/data
+    restart: unless-stopped
+
+volumes:
+  pinator-data:

@@ -1,0 +1,603 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+		8FD3313607612895491A62D4 /* AppModel.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 283DC8CE244F883B39539055 /* AppModel.swift */;
+		};
+
+		D477805B8A626AB212FC7733 /* FavoritesSheet.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 6D58706BEC7A625FB6404E8A /* FavoritesSheet.swift */;
+		};
+
+		243F1A167C46A4F499641950 /* MainScreen.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 69E97786F63106E005999D8A /* MainScreen.swift */;
+		};
+
+		271A8D80C76DD3C71F8FB997 /* Models.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 2FEBC88D938022A874D38720 /* Models.swift */;
+		};
+
+		7B567FE34A377B51C126B618 /* MosaicBackground.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = F53D46B136F2614560EF2BB8 /* MosaicBackground.swift */;
+		};
+
+		FF1B7C2673FF8429069FAE63 /* PinatorApp.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = E7D4F7B361996D736C45BDD7 /* PinatorApp.swift */;
+		};
+
+		3D88638D4788A6A5781FA39E /* QuoteAPI.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 084BAC62B17A12D8D6AA69F8 /* QuoteAPI.swift */;
+		};
+
+		DC57B1BAFFB9D50FF24E70AA /* QuoteCache.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 5055FD81C96C3BF3B41A5B28 /* QuoteCache.swift */;
+		};
+
+		BA70E360FF2DAC2FD1FE3AC7 /* QuoteFormatting.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = A25874CD2326A335C79E35C8 /* QuoteFormatting.swift */;
+		};
+
+		37DC2ADBE9F81667371D6634 /* SettingsSheet.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 5DF3BBF6455EE99D01B6735A /* SettingsSheet.swift */;
+		};
+
+		9BB7D6515B80ECA37B4E0212 /* SubmitSheet.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 5708473A6D84D02338A9654C /* SubmitSheet.swift */;
+		};
+
+		7536FBA9615A3B066ED1DD1A /* QuoteFormattingTests.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 1D19F92734C61E60E0E8A25C /* QuoteFormattingTests.swift */;
+		};
+
+		BE95390372ABA20A527D8D8F /* Assets.xcassets in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = 5170BA2D58570800D8A2985C /* Assets.xcassets */;
+		};
+
+		25A1AF44D9BF284674E3AAA5 /* PrivacyInfo.xcprivacy in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = D4AD30B0EE452D3DE3BB7DE0 /* PrivacyInfo.xcprivacy */;
+		};
+
+		283DC8CE244F883B39539055 /* AppModel.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = AppModel.swift;
+			sourceTree = "<group>";
+		};
+
+		6D58706BEC7A625FB6404E8A /* FavoritesSheet.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = FavoritesSheet.swift;
+			sourceTree = "<group>";
+		};
+
+		69E97786F63106E005999D8A /* MainScreen.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = MainScreen.swift;
+			sourceTree = "<group>";
+		};
+
+		2FEBC88D938022A874D38720 /* Models.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Models.swift;
+			sourceTree = "<group>";
+		};
+
+		F53D46B136F2614560EF2BB8 /* MosaicBackground.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = MosaicBackground.swift;
+			sourceTree = "<group>";
+		};
+
+		E7D4F7B361996D736C45BDD7 /* PinatorApp.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = PinatorApp.swift;
+			sourceTree = "<group>";
+		};
+
+		084BAC62B17A12D8D6AA69F8 /* QuoteAPI.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = QuoteAPI.swift;
+			sourceTree = "<group>";
+		};
+
+		5055FD81C96C3BF3B41A5B28 /* QuoteCache.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = QuoteCache.swift;
+			sourceTree = "<group>";
+		};
+
+		A25874CD2326A335C79E35C8 /* QuoteFormatting.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = QuoteFormatting.swift;
+			sourceTree = "<group>";
+		};
+
+		5DF3BBF6455EE99D01B6735A /* SettingsSheet.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = SettingsSheet.swift;
+			sourceTree = "<group>";
+		};
+
+		5708473A6D84D02338A9654C /* SubmitSheet.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = SubmitSheet.swift;
+			sourceTree = "<group>";
+		};
+
+		1D19F92734C61E60E0E8A25C /* QuoteFormattingTests.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = QuoteFormattingTests.swift;
+			sourceTree = "<group>";
+		};
+
+		AC250E21D9C27C5ADC681A75 /* Info.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = Info.plist;
+			sourceTree = "<group>";
+		};
+
+		D4AD30B0EE452D3DE3BB7DE0 /* PrivacyInfo.xcprivacy */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xml;
+			path = PrivacyInfo.xcprivacy;
+			sourceTree = "<group>";
+		};
+
+		5170BA2D58570800D8A2985C /* Assets.xcassets */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = Assets.xcassets;
+			sourceTree = "<group>";
+		};
+
+		B64D9F8E5ED02B81F6F53309 /* Shared.xcconfig */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xcconfig;
+			path = Shared.xcconfig;
+			sourceTree = "<group>";
+		};
+
+		0440A32A0857378E16A55FD1 /* Debug.xcconfig */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xcconfig;
+			path = Debug.xcconfig;
+			sourceTree = "<group>";
+		};
+
+		31A5B75561A9345EB44C9223 /* Release.xcconfig */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xcconfig;
+			path = Release.xcconfig;
+			sourceTree = "<group>";
+		};
+
+		CCA575E5D89B8FF7B922E757 /* Pinator.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = Pinator.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+
+		290709898B91A06AC7BA7C4F /* PinatorTests.xctest */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = PinatorTests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+
+		92DB31E3058DA2CA1AA52F00 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8FD3313607612895491A62D4 /* AppModel.swift in Sources */,
+				D477805B8A626AB212FC7733 /* FavoritesSheet.swift in Sources */,
+				243F1A167C46A4F499641950 /* MainScreen.swift in Sources */,
+				271A8D80C76DD3C71F8FB997 /* Models.swift in Sources */,
+				7B567FE34A377B51C126B618 /* MosaicBackground.swift in Sources */,
+				FF1B7C2673FF8429069FAE63 /* PinatorApp.swift in Sources */,
+				3D88638D4788A6A5781FA39E /* QuoteAPI.swift in Sources */,
+				DC57B1BAFFB9D50FF24E70AA /* QuoteCache.swift in Sources */,
+				BA70E360FF2DAC2FD1FE3AC7 /* QuoteFormatting.swift in Sources */,
+				37DC2ADBE9F81667371D6634 /* SettingsSheet.swift in Sources */,
+				9BB7D6515B80ECA37B4E0212 /* SubmitSheet.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+
+		D203BA13BA34972A62120865 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+
+		6876F30DB544F3C638083FD9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BE95390372ABA20A527D8D8F /* Assets.xcassets in Resources */,
+				25A1AF44D9BF284674E3AAA5 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+
+		7E06D220E07EBA4A4DB99204 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7536FBA9615A3B066ED1DD1A /* QuoteFormattingTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+
+		C87BC3E1FB6207E23ECCABC0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+
+		09497AAFA3D8A6B2C0C7C065 /* Pinator */ = {
+			isa = PBXGroup;
+			children = (
+				283DC8CE244F883B39539055 /* AppModel.swift */,
+				6D58706BEC7A625FB6404E8A /* FavoritesSheet.swift */,
+				69E97786F63106E005999D8A /* MainScreen.swift */,
+				2FEBC88D938022A874D38720 /* Models.swift */,
+				F53D46B136F2614560EF2BB8 /* MosaicBackground.swift */,
+				E7D4F7B361996D736C45BDD7 /* PinatorApp.swift */,
+				084BAC62B17A12D8D6AA69F8 /* QuoteAPI.swift */,
+				5055FD81C96C3BF3B41A5B28 /* QuoteCache.swift */,
+				A25874CD2326A335C79E35C8 /* QuoteFormatting.swift */,
+				5DF3BBF6455EE99D01B6735A /* SettingsSheet.swift */,
+				5708473A6D84D02338A9654C /* SubmitSheet.swift */,
+				AC250E21D9C27C5ADC681A75 /* Info.plist */,
+				D4AD30B0EE452D3DE3BB7DE0 /* PrivacyInfo.xcprivacy */,
+				5170BA2D58570800D8A2985C /* Assets.xcassets */,
+			);
+			path = Pinator;
+			sourceTree = "<group>";
+		};
+
+		36291673DDBA76BD99E35790 /* PinatorTests */ = {
+			isa = PBXGroup;
+			children = (
+				1D19F92734C61E60E0E8A25C /* QuoteFormattingTests.swift */,
+			);
+			path = PinatorTests;
+			sourceTree = "<group>";
+		};
+
+		4A0E3E72F571653A29EDD56C /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				B64D9F8E5ED02B81F6F53309 /* Shared.xcconfig */,
+				0440A32A0857378E16A55FD1 /* Debug.xcconfig */,
+				31A5B75561A9345EB44C9223 /* Release.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+
+		3067B84EBCEB326C037D10B9 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CCA575E5D89B8FF7B922E757 /* Pinator.app */,
+				290709898B91A06AC7BA7C4F /* PinatorTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+
+		2404B57CDF8EA7CB1538C20C = {
+			isa = PBXGroup;
+			children = (
+				09497AAFA3D8A6B2C0C7C065 /* Pinator */,
+				36291673DDBA76BD99E35790 /* PinatorTests */,
+				4A0E3E72F571653A29EDD56C /* Config */,
+				3067B84EBCEB326C037D10B9 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+
+		DEFBD0937D7D4234B361B7E1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6041EADEB83B15E782771FEE /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 09B7C75E4E1679743BC9715E;
+			remoteInfo = Pinator;
+		};
+
+		7FB84394A0E35ECAD8769A11 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 09B7C75E4E1679743BC9715E /* Pinator */;
+			targetProxy = DEFBD0937D7D4234B361B7E1 /* PBXContainerItemProxy */;
+		};
+
+		1A8E6D1D2E9E3037D4708EB8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+			};
+			name = Debug;
+		};
+
+		48514557DD7BD41A4188F3ED /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+
+		C0E5AA4178EABA67D5DA393C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 0440A32A0857378E16A55FD1 /* Debug.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Pinator/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_NAME = Pinator;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+
+		5945BB01D357E0E48B9ED469 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 31A5B75561A9345EB44C9223 /* Release.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Pinator/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_NAME = Pinator;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+
+		FB0F44DFD558C05B77DEFA0C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.pinator.daily.tests;
+				PRODUCT_NAME = PinatorTests;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Pinator.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Pinator";
+			};
+			name = Debug;
+		};
+
+		1872363072359E48847903A9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.pinator.daily.tests;
+				PRODUCT_NAME = PinatorTests;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Pinator.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Pinator";
+			};
+			name = Release;
+		};
+
+		B710D874AE3AD1BCE3A769F4 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1A8E6D1D2E9E3037D4708EB8 /* Debug */,
+				48514557DD7BD41A4188F3ED /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+
+		35873052CE690F314A77F828 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0E5AA4178EABA67D5DA393C /* Debug */,
+				5945BB01D357E0E48B9ED469 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+
+		3A816AE656512CD3A6DB02DD = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FB0F44DFD558C05B77DEFA0C /* Debug */,
+				1872363072359E48847903A9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+
+		09B7C75E4E1679743BC9715E /* Pinator */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 35873052CE690F314A77F828;
+			buildPhases = (
+				92DB31E3058DA2CA1AA52F00 /* Sources */,
+				D203BA13BA34972A62120865 /* Frameworks */,
+				6876F30DB544F3C638083FD9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Pinator;
+			productName = Pinator;
+			productReference = CCA575E5D89B8FF7B922E757 /* Pinator.app */;
+			productType = "com.apple.product-type.application";
+		};
+
+		FB95D39FD846F39B95389A79 /* PinatorTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3A816AE656512CD3A6DB02DD;
+			buildPhases = (
+				7E06D220E07EBA4A4DB99204 /* Sources */,
+				C87BC3E1FB6207E23ECCABC0 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7FB84394A0E35ECAD8769A11 /* PBXTargetDependency */,
+			);
+			name = PinatorTests;
+			productName = PinatorTests;
+			productReference = 290709898B91A06AC7BA7C4F /* PinatorTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+
+		6041EADEB83B15E782771FEE /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					09B7C75E4E1679743BC9715E = {
+						CreatedOnToolsVersion = 26.0;
+					};
+				};
+			};
+			buildConfigurationList = B710D874AE3AD1BCE3A769F4;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = ru;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				ru,
+				en,
+				Base,
+			);
+			mainGroup = 2404B57CDF8EA7CB1538C20C;
+			productRefGroup = 3067B84EBCEB326C037D10B9;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				09B7C75E4E1679743BC9715E /* Pinator */,
+				FB95D39FD846F39B95389A79 /* PinatorTests */,
+			);
+		};
+
+	};
+	rootObject = 6041EADEB83B15E782771FEE /* Project object */;
+}
