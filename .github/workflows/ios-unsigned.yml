@@ -47,12 +47,27 @@ jobs:
             build
 
       - name: Упаковать Payload/*.app в IPA
-        run: sh scripts/package-unsigned-ipa.sh "$RUNNER_TEMP/DerivedData" dist/Pinator-unsigned.ipa
+        id: ipa
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="$(awk -F' = ' '/MARKETING_VERSION/ { gsub(/;/, "", $2); print $2; exit }' ios/Pinator.xcodeproj/project.pbxproj)"
+            if [ -z "$VERSION" ]; then
+              VERSION="${GITHUB_SHA::7}"
+            fi
+          fi
+          mkdir -p dist
+          IPA="dist/Pinator-${VERSION}.ipa"
+          sh scripts/package-unsigned-ipa.sh "$RUNNER_TEMP/DerivedData" "$IPA"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "ipa_path=${IPA}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Pinator-unsigned-ipa
-          path: dist/Pinator-unsigned.ipa
+          name: Pinator-${{ steps.ipa.outputs.version }}
+          path: ${{ steps.ipa.outputs.ipa_path }}
           if-no-files-found: error
           retention-days: 30
 
@@ -60,7 +75,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/Pinator-unsigned.ipa
+          files: ${{ steps.ipa.outputs.ipa_path }}
           generate_release_notes: true
           body: |
             Неподписанный IPA «Пинатора». Платный аккаунт Apple не нужен.
