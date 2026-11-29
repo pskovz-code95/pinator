@@ -39,6 +39,21 @@ if ! grep -q 'action-gh-release' "$ROOT/.github/workflows/ios-unsigned.yml"; the
   fail=1
 fi
 
+if ! grep -q 'SUPPORT_EXTERNAL_LINKS=YES' "$ROOT/.github/workflows/ios-unsigned.yml"; then
+  echo "Неподписанная сборка должна включать способы поддержки: SUPPORT_EXTERNAL_LINKS=YES."
+  fail=1
+fi
+
+if ! grep -q 'SUPPORT_EXTERNAL_LINKS = NO' "$ROOT/.github/workflows/ios-testflight.yml"; then
+  echo "Сборка TestFlight должна скрывать внешние способы: SUPPORT_EXTERNAL_LINKS = NO."
+  fail=1
+fi
+
+if ! grep -q 'SUPPORT_EXTERNAL_LINKS = NO' "$ROOT/codemagic.yaml"; then
+  echo "Codemagic TestFlight должен ставить SUPPORT_EXTERNAL_LINKS = NO."
+  fail=1
+fi
+
 if ! grep -q 'Payload' "$ROOT/scripts/package-unsigned-ipa.sh"; then
   echo "Скрипт упаковки IPA не кладёт приложение в Payload/."
   fail=1

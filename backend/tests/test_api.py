@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.db import rotation_index
+from app.db import SUPPORT_EXAMPLE_TITLE, rotation_index
 from app.main import create_app
 from app.settings import load_settings
 from app.seed_quotes import SEED_QUOTES
@@ -240,6 +240,77 @@ def test_production_refuses_weak_secrets(monkeypatch):
     monkeypatch.setenv("SESSION_SECRET", "x" * 32)
     with pytest.raises(RuntimeError):
         load_settings()
+
+
+def test_support_methods_are_moderated_and_exported(client):
+    public = client.get("/api/v1/support")
+    assert public.status_code == 200
+    body = public.json()
+    assert "читателей" in body["intro"]
+    assert body["methods"][0]["title"] == SUPPORT_EXAMPLE_TITLE
+    assert body["methods"][0]["copy_value"] == "0000 0000 0000 0000"
+    assert "замените" in body["methods"][0]["title"]
+
+    blocked = client.get("/admin/support")
+    assert blocked.status_code == 303
+    token = login(client)
+
+    saved = client.post(
+        "/admin/support/intro",
+        data={"csrf_token": token, "intro": "Коротко: проект живёт на поддержке читателей."},
+    )
+    assert saved.status_code == 303
+    assert "поддержке читателей" in client.get("/api/v1/support").json()["intro"]
+
+    added = client.post(
+        "/admin/support/methods",
+        data={
+            "csrf_token": token,
+            "title": "Телефон",
+            "description": "Можно написать",
+            "url": "https://example.org/thanks",
+            "copy_value": "+7 900 000-00-00",
+        },
+    )
+    assert added.status_code == 303
+    methods = client.get("/api/v1/support").json()["methods"]
+    assert [item["title"] for item in methods] == [SUPPORT_EXAMPLE_TITLE, "Телефон"]
+    phone_id = methods[1]["id"]
+
+    moved = client.post(
+        f"/admin/support/methods/{phone_id}/move",
+        data={"csrf_token": token, "direction": "up"},
+    )
+    assert moved.status_code == 303
+    assert [item["title"] for item in client.get("/api/v1/support").json()["methods"]] == [
+        "Телефон",
+        SUPPORT_EXAMPLE_TITLE,
+    ]
+
+    hidden = client.post(
+        f"/admin/support/methods/{phone_id}/toggle",
+        data={"csrf_token": token, "enabled": "0"},
+    )
+    assert hidden.status_code == 303
+    visible = client.get("/api/v1/support").json()["methods"]
+    assert [item["title"] for item in visible] == [SUPPORT_EXAMPLE_TITLE]
+
+    bad = client.post(
+        "/admin/support/methods",
+        data={"csrf_token": token, "title": "Кривая ссылка", "url": "javascript:alert(1)"},
+    )
+    assert bad.headers["location"].endswith("msg=support-invalid")
+
+    removed = client.post(
+        f"/admin/support/methods/{phone_id}/delete",
+        data={"csrf_token": token},
+    )
+    assert removed.status_code == 303
+    export = client.get("/admin/export.json").json()
+    assert export["support"]["intro"].startswith("Коротко")
+    titles = [item["title"] for item in export["support"]["methods"]]
+    assert SUPPORT_EXAMPLE_TITLE in titles
+    assert "Телефон" not in titles
 
 
 def test_public_pages(client):

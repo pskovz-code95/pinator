@@ -4,6 +4,9 @@
 <main>
   <div class="row" style="justify-content: space-between;">
     <h1>Модерация</h1>
+    <p class="row">
+      <a class="button ghost" href="/admin/support">Поддержать проект</a>
+    </p>
     <form method="post" action="/admin/logout" class="inline">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <button class="ghost" type="submit">Выйти</button>

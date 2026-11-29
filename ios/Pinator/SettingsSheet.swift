@@ -12,6 +12,14 @@ struct SettingsSheet: View {
         NavigationStack {
             Form {
                 Section {
+                    NavigationLink("Поддержать проект") {
+                        SupportScreen()
+                    }
+                } footer: {
+                    Text("Зачем проекту помощь.")
+                }
+
+                Section {
                     Toggle(
                         "Каждый день",
                         isOn: Binding(

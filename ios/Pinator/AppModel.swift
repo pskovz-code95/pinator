@@ -26,6 +26,7 @@ final class AppModel {
     var notificationHour = 9
     var notificationMinute = 0
     var notificationAccess = "unknown"
+    var support: SupportInfo = .bundled
 
     private var pendingDate: String?
     private let defaults: UserDefaults
@@ -43,6 +44,7 @@ final class AppModel {
             serverURL = QuoteFormatting.bundledServerURL()
         }
         favorites = QuoteCache.loadFavorites()
+        support = QuoteCache.loadSupport() ?? .bundled
         if let cache = QuoteCache.load() {
             quotes = cache.quotes
             days = cache.assignments.sorted { $0.date < $1.date }
@@ -94,6 +96,7 @@ final class AppModel {
         defer { isRefreshing = false }
         today = QuoteFormatting.localDayString()
         await refreshNotificationAccess()
+        await refreshSupport()
         guard !serverURL.isEmpty else {
             loadError = "Укажите адрес сервера в настройках."
             return
@@ -111,6 +114,29 @@ final class AppModel {
             isOffline = !days.isEmpty
             loadError = days.isEmpty ? error.localizedDescription : nil
             alignSelection()
+        }
+    }
+
+    var visibleSupport: SupportInfo {
+        SupportInfo(
+            intro: support.intro,
+            methods: SupportPresentation.visibleMethods(
+                support.methods,
+                allowExternal: BuildFlags.allowsExternalSupport
+            )
+        )
+    }
+
+    func refreshSupport() async {
+        guard !serverURL.isEmpty, !showsPlaceholderWarning else { return }
+        do {
+            let info = try await QuoteAPI(baseURL: serverURL).supportInfo()
+            support = info
+            QuoteCache.saveSupport(info)
+        } catch {
+            if QuoteCache.loadSupport() == nil {
+                support = .bundled
+            }
         }
     }
 

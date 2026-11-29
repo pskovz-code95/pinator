@@ -50,7 +50,32 @@ CREATE TABLE IF NOT EXISTS reports (
 
 CREATE INDEX IF NOT EXISTS idx_quotes_status ON quotes(status);
 CREATE INDEX IF NOT EXISTS idx_reports_quote ON reports(quote_id);
+
+CREATE TABLE IF NOT EXISTS support_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    intro TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS support_methods (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    description TEXT,
+    url TEXT,
+    copy_value TEXT,
+    enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+    sort_order INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
+
+SUPPORT_INTRO = (
+    "Пинатор без рекламы и платной подписки. Сервер с цитатами и время на проверку "
+    "чужих текстов держатся на поддержке читателей. Если дневная мысль была кстати, "
+    "её можно отблагодарить удобным способом."
+)
+SUPPORT_EXAMPLE_TITLE = "Пример: номер карты (замените в админке)"
 
 
 def utcnow() -> str:
@@ -101,6 +126,7 @@ def init_db(path: Path) -> None:
                 """,
                 [(text, author, now, now, now) for text, author in SEED_QUOTES],
             )
+        ensure_support(conn)
 
 
 def quote_dict(row: sqlite3.Row) -> dict:
@@ -326,4 +352,169 @@ def export_payload(conn: sqlite3.Connection) -> dict:
         for row in conn.execute("SELECT * FROM daily_assignments ORDER BY day")
     ]
     reports = [dict(row) for row in conn.execute("SELECT * FROM reports ORDER BY id")]
-    return {"quotes": quotes, "assignments": assignments, "reports": reports}
+    settings = conn.execute("SELECT intro, updated_at FROM support_settings WHERE id = 1").fetchone()
+    methods = [
+        dict(row)
+        for row in conn.execute(
+            "SELECT * FROM support_methods ORDER BY sort_order ASC, id ASC"
+        )
+    ]
+    return {
+        "quotes": quotes,
+        "assignments": assignments,
+        "reports": reports,
+        "support": {
+            "intro": settings["intro"] if settings else "",
+            "updated_at": settings["updated_at"] if settings else None,
+            "methods": methods,
+        },
+    }
+
+
+def ensure_support(conn: sqlite3.Connection) -> None:
+    row = conn.execute("SELECT id FROM support_settings WHERE id = 1").fetchone()
+    if row is not None:
+        return
+    now = utcnow()
+    conn.execute(
+        "INSERT INTO support_settings (id, intro, updated_at) VALUES (1, ?, ?)",
+        (SUPPORT_INTRO, now),
+    )
+    conn.execute(
+        """
+        INSERT INTO support_methods
+            (title, description, url, copy_value, enabled, sort_order, created_at, updated_at)
+        VALUES (?, ?, NULL, ?, 1, 10, ?, ?)
+        """,
+        (
+            SUPPORT_EXAMPLE_TITLE,
+            "Образец. Удалите эту карточку и добавьте свой способ: карту, кошелёк или телефон.",
+            "0000 0000 0000 0000",
+            now,
+            now,
+        ),
+    )
+
+
+def blank_to_none(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
+
+
+def support_public(conn: sqlite3.Connection) -> dict:
+    settings = conn.execute("SELECT intro FROM support_settings WHERE id = 1").fetchone()
+    methods = []
+    rows = conn.execute(
+        """
+        SELECT id, title, description, url, copy_value
+        FROM support_methods
+        WHERE enabled = 1
+        ORDER BY sort_order ASC, id ASC
+        """
+    ).fetchall()
+    for row in rows:
+        methods.append(
+            {
+                "id": row["id"],
+                "title": row["title"],
+                "description": row["description"],
+                "url": row["url"],
+                "copy_value": row["copy_value"],
+            }
+        )
+    return {"intro": settings["intro"] if settings else "", "methods": methods}
+
+
+def support_methods(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT * FROM support_methods ORDER BY sort_order ASC, id ASC"
+    ).fetchall()
+
+
+def support_intro(conn: sqlite3.Connection) -> str:
+    row = conn.execute("SELECT intro FROM support_settings WHERE id = 1").fetchone()
+    return row["intro"] if row else ""
+
+
+def set_support_intro(conn: sqlite3.Connection, intro: str) -> None:
+    conn.execute(
+        "UPDATE support_settings SET intro = ?, updated_at = ? WHERE id = 1",
+        (intro, utcnow()),
+    )
+
+
+def insert_support_method(
+    conn: sqlite3.Connection,
+    *,
+    title: str,
+    description: str | None,
+    url: str | None,
+    copy_value: str | None,
+) -> int:
+    now = utcnow()
+    current = conn.execute("SELECT COALESCE(MAX(sort_order), 0) AS n FROM support_methods").fetchone()
+    order = int(current["n"]) + 10
+    cursor = conn.execute(
+        """
+        INSERT INTO support_methods
+            (title, description, url, copy_value, enabled, sort_order, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 1, ?, ?, ?)
+        """,
+        (title, description, url, copy_value, order, now, now),
+    )
+    return int(cursor.lastrowid)
+
+
+def update_support_method(
+    conn: sqlite3.Connection,
+    method_id: int,
+    *,
+    title: str,
+    description: str | None,
+    url: str | None,
+    copy_value: str | None,
+) -> bool:
+    cursor = conn.execute(
+        """
+        UPDATE support_methods
+        SET title = ?, description = ?, url = ?, copy_value = ?, updated_at = ?
+        WHERE id = ?
+        """,
+        (title, description, url, copy_value, utcnow(), method_id),
+    )
+    return cursor.rowcount > 0
+
+
+def set_support_enabled(conn: sqlite3.Connection, method_id: int, enabled: bool) -> bool:
+    cursor = conn.execute(
+        "UPDATE support_methods SET enabled = ?, updated_at = ? WHERE id = ?",
+        (1 if enabled else 0, utcnow(), method_id),
+    )
+    return cursor.rowcount > 0
+
+
+def delete_support_method(conn: sqlite3.Connection, method_id: int) -> bool:
+    cursor = conn.execute("DELETE FROM support_methods WHERE id = ?", (method_id,))
+    return cursor.rowcount > 0
+
+
+def move_support_method(conn: sqlite3.Connection, method_id: int, direction: int) -> None:
+    rows = conn.execute(
+        "SELECT id FROM support_methods ORDER BY sort_order ASC, id ASC"
+    ).fetchall()
+    ids = [row["id"] for row in rows]
+    if method_id not in ids:
+        return
+    index = ids.index(method_id)
+    target = index + direction
+    if target < 0 or target >= len(ids):
+        return
+    ids[index], ids[target] = ids[target], ids[index]
+    now = utcnow()
+    for position, item_id in enumerate(ids, start=1):
+        conn.execute(
+            "UPDATE support_methods SET sort_order = ?, updated_at = ? WHERE id = ?",
+            (position * 10, now, item_id),
+        )

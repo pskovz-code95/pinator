@@ -43,6 +43,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
+            SUPPORT_EXTERNAL_LINKS=YES \
             build
 
       - name: Упаковать Payload/*.app в IPA

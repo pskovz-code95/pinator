@@ -20,6 +20,7 @@ APP_SOURCES = [
     "QuoteCache.swift",
     "QuoteFormatting.swift",
     "SettingsSheet.swift",
+    "SupportScreen.swift",
     "SubmitSheet.swift",
 ]
 TEST_SOURCES = ["QuoteFormattingTests.swift"]

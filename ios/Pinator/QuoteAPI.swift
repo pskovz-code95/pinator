@@ -38,6 +38,15 @@ struct QuoteAPI: Sendable {
         try await post(path: "/api/v1/reports", body: ReportBody(quoteID: quoteID, reason: reason))
     }
 
+    func supportInfo() async throws -> SupportInfo {
+        let data = try await send(URLRequest(url: try makeURL(path: "/api/v1/support")))
+        do {
+            return try JSONDecoder().decode(SupportInfo.self, from: data)
+        } catch {
+            throw PinatorError.server("Сервер прислал непонятный ответ.")
+        }
+    }
+
     private func post<Body: Encodable>(path: String, body: Body) async throws {
         var request = URLRequest(url: try makeURL(path: path))
         request.httpMethod = "POST"

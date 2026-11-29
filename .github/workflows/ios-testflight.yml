@@ -126,6 +126,12 @@ jobs:
           LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
           agvtool new-version -all $((LATEST + 1))
 
+      - name: App Store без внешних способов поддержки
+        run: |
+          set -euo pipefail
+          sed -i '' 's/^SUPPORT_EXTERNAL_LINKS *=.*/SUPPORT_EXTERNAL_LINKS = NO/' ios/Config/Shared.xcconfig
+          grep -q '^SUPPORT_EXTERNAL_LINKS = NO$' ios/Config/Shared.xcconfig
+
       - name: IPA
         run: |
           set -euo pipefail

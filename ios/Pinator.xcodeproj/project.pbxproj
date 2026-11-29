@@ -56,6 +56,11 @@
 			fileRef = 5DF3BBF6455EE99D01B6735A /* SettingsSheet.swift */;
 		};
 
+		515CA9E12B4C46EE86035E82 /* SupportScreen.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 90AB479DEB195227F7906364 /* SupportScreen.swift */;
+		};
+
 		9BB7D6515B80ECA37B4E0212 /* SubmitSheet.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = 5708473A6D84D02338A9654C /* SubmitSheet.swift */;
@@ -146,6 +151,13 @@
 			sourceTree = "<group>";
 		};
 
+		90AB479DEB195227F7906364 /* SupportScreen.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = SupportScreen.swift;
+			sourceTree = "<group>";
+		};
+
 		5708473A6D84D02338A9654C /* SubmitSheet.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -232,6 +244,7 @@
 				DC57B1BAFFB9D50FF24E70AA /* QuoteCache.swift in Sources */,
 				BA70E360FF2DAC2FD1FE3AC7 /* QuoteFormatting.swift in Sources */,
 				37DC2ADBE9F81667371D6634 /* SettingsSheet.swift in Sources */,
+				515CA9E12B4C46EE86035E82 /* SupportScreen.swift in Sources */,
 				9BB7D6515B80ECA37B4E0212 /* SubmitSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -287,6 +300,7 @@
 				5055FD81C96C3BF3B41A5B28 /* QuoteCache.swift */,
 				A25874CD2326A335C79E35C8 /* QuoteFormatting.swift */,
 				5DF3BBF6455EE99D01B6735A /* SettingsSheet.swift */,
+				90AB479DEB195227F7906364 /* SupportScreen.swift */,
 				5708473A6D84D02338A9654C /* SubmitSheet.swift */,
 				AC250E21D9C27C5ADC681A75 /* Info.plist */,
 				D4AD30B0EE452D3DE3BB7DE0 /* PrivacyInfo.xcprivacy */,

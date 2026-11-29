@@ -7,6 +7,8 @@ import logging
 import secrets
 from pathlib import Path
 
+from urllib.parse import urlparse
+
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
@@ -24,8 +26,14 @@ from app.db import (
     delete_quote,
     drop_recent_assignments,
     ensure_assignments,
+    blank_to_none,
+    delete_support_method,
     export_payload,
     fetch_sync,
+    insert_support_method,
+    move_support_method,
+    set_support_enabled,
+    set_support_intro,
     find_duplicate,
     init_db,
     insert_quote,
@@ -33,8 +41,12 @@ from app.db import (
     parse_day,
     quote_row,
     set_status,
+    support_intro,
+    support_methods,
+    support_public,
     today_utc,
     update_quote_text,
+    update_support_method,
 )
 from app.settings import Settings, load_settings
 
@@ -61,6 +73,11 @@ MESSAGES = {
     "missing": "Цитата не найдена.",
     "duplicate": "Такая цитата уже есть.",
     "invalid": "Проверьте текст: от 10 до 800 символов, автор — до 80.",
+    "support-saved": "Текст поддержки сохранён.",
+    "support-added": "Способ поддержки добавлен.",
+    "support-updated": "Способ поддержки сохранён.",
+    "support-deleted": "Способ поддержки удалён.",
+    "support-invalid": "Нужно название до 80 символов. Ссылка, если она есть, начинается с https://.",
 }
 
 
@@ -106,6 +123,26 @@ def validate_quote(text: str, author: str | None) -> tuple[str, str | None]:
     if author and len(author) > 80:
         raise HTTPException(status_code=422, detail="Имя автора слишком длинное.")
     return text, author
+
+
+def clean_support_fields(
+    title: str, description: str, url: str, copy_value: str
+) -> dict | None:
+    name = " ".join(title.split())
+    if not name or len(name) > 80:
+        return None
+    about = blank_to_none(description)
+    if about and len(about) > 500:
+        return None
+    link = blank_to_none(url)
+    if link:
+        parsed = urlparse(link)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            return None
+    value = blank_to_none(copy_value)
+    if value and len(value) > 160:
+        return None
+    return {"title": name, "description": about, "url": link, "copy_value": value}
 
 
 def client_ip(request: Request, settings: Settings) -> str:
@@ -197,6 +234,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with connect(settings.database_path) as conn:
             approved = counts(conn)["approved"]
         return {"ok": True, "approved": approved}
+
+    @app.get("/api/v1/support")
+    def support_info():
+        with connect(settings.database_path) as conn:
+            return support_public(conn)
 
     @app.get("/api/v1/quotes")
     def public_quotes():
@@ -421,6 +463,104 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             delete_quote(conn, quote_id)
         log.info("deleted quote %s", quote_id)
         return RedirectResponse("/admin?status=rejected&msg=deleted", status_code=303)
+
+    @app.get("/admin/support", response_class=HTMLResponse)
+    def support_admin(request: Request, msg: str = ""):
+        require_admin(request)
+        with connect(settings.database_path) as conn:
+            intro = support_intro(conn)
+            methods = support_methods(conn)
+        return render(
+            request,
+            "support_admin.html",
+            intro=intro,
+            methods=methods,
+            notice=MESSAGES.get(msg, ""),
+        )
+
+    @app.post("/admin/support/intro")
+    def save_support_intro(request: Request, intro: str = Form(""), csrf_token: str = Form(...)):
+        require_admin(request)
+        check_csrf(request, csrf_token)
+        text = intro.replace("\r\n", "\n").strip()
+        if len(text) > 2000:
+            return RedirectResponse("/admin/support?msg=support-invalid", status_code=303)
+        with connect(settings.database_path) as conn:
+            set_support_intro(conn, text)
+        return RedirectResponse("/admin/support?msg=support-saved", status_code=303)
+
+    @app.post("/admin/support/methods")
+    def add_support_method(
+        request: Request,
+        title: str = Form(...),
+        description: str = Form(""),
+        url: str = Form(""),
+        copy_value: str = Form(""),
+        csrf_token: str = Form(...),
+    ):
+        require_admin(request)
+        check_csrf(request, csrf_token)
+        cleaned = clean_support_fields(title, description, url, copy_value)
+        if cleaned is None:
+            return RedirectResponse("/admin/support?msg=support-invalid", status_code=303)
+        with connect(settings.database_path) as conn:
+            insert_support_method(conn, **cleaned)
+        return RedirectResponse("/admin/support?msg=support-added", status_code=303)
+
+    @app.post("/admin/support/methods/{method_id}")
+    def edit_support_method(
+        request: Request,
+        method_id: int,
+        title: str = Form(...),
+        description: str = Form(""),
+        url: str = Form(""),
+        copy_value: str = Form(""),
+        csrf_token: str = Form(...),
+    ):
+        require_admin(request)
+        check_csrf(request, csrf_token)
+        cleaned = clean_support_fields(title, description, url, copy_value)
+        if cleaned is None:
+            return RedirectResponse("/admin/support?msg=support-invalid", status_code=303)
+        with connect(settings.database_path) as conn:
+            if not update_support_method(conn, method_id, **cleaned):
+                return RedirectResponse("/admin/support?msg=missing", status_code=303)
+        return RedirectResponse("/admin/support?msg=support-updated", status_code=303)
+
+    @app.post("/admin/support/methods/{method_id}/toggle")
+    def toggle_support_method(
+        request: Request,
+        method_id: int,
+        enabled: str = Form(...),
+        csrf_token: str = Form(...),
+    ):
+        require_admin(request)
+        check_csrf(request, csrf_token)
+        with connect(settings.database_path) as conn:
+            set_support_enabled(conn, method_id, enabled == "1")
+        return RedirectResponse("/admin/support?msg=support-updated", status_code=303)
+
+    @app.post("/admin/support/methods/{method_id}/move")
+    def move_method(
+        request: Request,
+        method_id: int,
+        direction: str = Form(...),
+        csrf_token: str = Form(...),
+    ):
+        require_admin(request)
+        check_csrf(request, csrf_token)
+        step = -1 if direction == "up" else 1
+        with connect(settings.database_path) as conn:
+            move_support_method(conn, method_id, step)
+        return RedirectResponse("/admin/support", status_code=303)
+
+    @app.post("/admin/support/methods/{method_id}/delete")
+    def remove_support_method(request: Request, method_id: int, csrf_token: str = Form(...)):
+        require_admin(request)
+        check_csrf(request, csrf_token)
+        with connect(settings.database_path) as conn:
+            delete_support_method(conn, method_id)
+        return RedirectResponse("/admin/support?msg=support-deleted", status_code=303)
 
     @app.get("/admin/export.json")
     def export_json(request: Request):

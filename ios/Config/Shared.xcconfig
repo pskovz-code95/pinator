@@ -7,3 +7,8 @@
 PRODUCT_BUNDLE_IDENTIFIER = app.pinator.daily
 DEVELOPMENT_TEAM =
 API_BASE_URL = https:/$()/pinator.example.com
+
+// YES — личная сборка через iloader показывает ссылки и реквизиты.
+// NO  — TestFlight и App Store показывают только текст без способов оплаты.
+// Сборки для магазина сами подставляют NO. Для своего IPA оставьте YES.
+SUPPORT_EXTERNAL_LINKS = YES

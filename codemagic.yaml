@@ -72,6 +72,8 @@ workflows:
           test -n "$BUNDLE_ID"
           echo "BUNDLE_ID=$BUNDLE_ID" >> "$CM_ENV"
           echo "Собираем $BUNDLE_ID"
+          sed -i '' 's/^SUPPORT_EXTERNAL_LINKS *=.*/SUPPORT_EXTERNAL_LINKS = NO/' ios/Config/Shared.xcconfig
+          grep -q '^SUPPORT_EXTERNAL_LINKS = NO$' ios/Config/Shared.xcconfig
       - name: Связка ключей
         script: keychain initialize
       - name: Сертификат и профиль

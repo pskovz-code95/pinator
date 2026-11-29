@@ -43,6 +43,20 @@ final class QuoteFormattingTests: XCTestCase {
         XCTAssertLessThanOrEqual(body.count, 181)
     }
 
+    func testStoreBuildHidesSupportMethods() {
+        let method = SupportMethod(
+            id: 1,
+            title: "Карта",
+            description: "Перевод",
+            url: "https://example.org",
+            copyValue: "0000"
+        )
+        XCTAssertEqual(SupportPresentation.visibleMethods([method], allowExternal: true).count, 1)
+        XCTAssertTrue(SupportPresentation.visibleMethods([method], allowExternal: false).isEmpty)
+        XCTAssertNil(SupportText.nonEmpty("  "))
+        XCTAssertEqual(SupportText.nonEmpty(" 123 "), "123")
+    }
+
     func testNormalizeServerURL() {
         XCTAssertEqual(QuoteFormatting.normalizeServerURL(" https://pin.example "), "https://pin.example")
         XCTAssertEqual(QuoteFormatting.normalizeServerURL("pin.example/"), "https://pin.example")

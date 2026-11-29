@@ -39,6 +39,22 @@ enum QuoteCache {
         try? data.write(to: url, options: .atomic)
     }
 
+    static func loadSupport() -> SupportInfo? {
+        guard let url = try? fileURL("support.json"),
+              let data = try? Data(contentsOf: url) else {
+            return nil
+        }
+        return try? JSONDecoder().decode(SupportInfo.self, from: data)
+    }
+
+    static func saveSupport(_ info: SupportInfo) {
+        guard let url = try? fileURL("support.json"),
+              let data = try? JSONEncoder().encode(info) else {
+            return
+        }
+        try? data.write(to: url, options: .atomic)
+    }
+
     private static func fileURL(_ name: String) throws -> URL {
         let base = try FileManager.default.url(
             for: .applicationSupportDirectory,
