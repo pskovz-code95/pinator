@@ -480,7 +480,7 @@
 					"@loader_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = app.pinator.daily.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = ru.pskovz.pinator.tests;
 				PRODUCT_NAME = PinatorTests;
 				SDKROOT = iphoneos;
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -505,7 +505,7 @@
 					"@loader_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = app.pinator.daily.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = ru.pskovz.pinator.tests;
 				PRODUCT_NAME = PinatorTests;
 				SDKROOT = iphoneos;
 				SWIFT_EMIT_LOC_STRINGS = NO;

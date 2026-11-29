@@ -131,14 +131,14 @@ caddy run --config /путь/к/deploy/Caddyfile
 Идентификатор, Team ID и адрес сервера по умолчанию лежат в одном файле: `ios/Config/Shared.xcconfig`.
 
 ```
-PRODUCT_BUNDLE_IDENTIFIER = app.pinator.daily
+PRODUCT_BUNDLE_IDENTIFIER = ru.pskovz.pinator
 DEVELOPMENT_TEAM =
 API_BASE_URL = https:/$()/pinator.example.com
 ```
 
 Запись `https:/$()/...` в xcconfig нужна потому, что `//` там считается комментарием. В собранном приложении адрес становится `https://pinator.example.com`.
 
-`app.pinator.daily` — заготовка. Для своего телефона замените её на уникальную, например `com.ivanov.pinator`. Для App Store она должна совпасть с записью в App Store Connect. Пока адрес заканчивается на `example.com`, приложение просит указать свой сервер в настройках.
+`ru.pskovz.pinator` — заготовка. Для своего телефона замените её на уникальную, например `com.ivanov.pinator`. Для App Store она должна совпасть с записью в App Store Connect. Пока адрес заканчивается на `example.com`, приложение просит указать свой сервер в настройках.
 
 Там же флаг `SUPPORT_EXTERNAL_LINKS`. Для личной установки через iloader оставьте `YES`: в настройках, пункт «Поддержать проект», видны ссылки и реквизиты. Сборки TestFlight и App Store сами ставят `NO`. Правило Apple 3.1.1 не разрешает приложению из магазина вести на внешнюю оплату, если это не зарегистрированная некоммерческая организация. В магазинной сборке экран остаётся, но показывает только текст «зачем поддерживать», без ссылок, карт и телефонов. Номера и кошельки пишите в способах поддержки, не в самом тексте: текст виден и в App Store.
 
@@ -163,7 +163,7 @@ git remote add github https://github.com/ВАШ-АККАУНТ/pinator.git
 git push -u github HEAD:main
 ```
 
-Если идентификатор `app.pinator.daily` вам не подходит, до отправки поправьте `PRODUCT_BUNDLE_IDENTIFIER` в `ios/Config/Shared.xcconfig`. Это можно сделать и позже прямо на сайте GitHub: открыть файл, нажать карандаш, сохранить коммит в `main`. После этого workflow нужно запустить ещё раз.
+Если идентификатор `ru.pskovz.pinator` вам не подходит, до отправки поправьте `PRODUCT_BUNDLE_IDENTIFIER` в `ios/Config/Shared.xcconfig`. Это можно сделать и позже прямо на сайте GitHub: открыть файл, нажать карандаш, сохранить коммит в `main`. После этого workflow нужно запустить ещё раз.
 
 ### 2. Запустить сборку
 

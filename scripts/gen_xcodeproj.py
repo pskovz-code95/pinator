@@ -405,7 +405,7 @@ def main() -> None:
 \t\t\t\t\t"@loader_path/Frameworks",
 \t\t\t\t);
 \t\t\t\tMARKETING_VERSION = 1.0.0;
-\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = app.pinator.daily.tests;
+\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = ru.pskovz.pinator.tests;
 \t\t\t\tPRODUCT_NAME = PinatorTests;
 \t\t\t\tSDKROOT = iphoneos;
 \t\t\t\tSWIFT_EMIT_LOC_STRINGS = NO;

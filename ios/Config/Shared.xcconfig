@@ -4,7 +4,7 @@
 // Team ID нужен только для подписи в TestFlight. Для iloader оставьте пустым.
 // https:// в xcconfig пишется как https:/$()/  — иначе // считается комментарием.
 
-PRODUCT_BUNDLE_IDENTIFIER = app.pinator.daily
+PRODUCT_BUNDLE_IDENTIFIER = ru.pskovz.pinator
 DEVELOPMENT_TEAM =
 API_BASE_URL = https:/$()/pinator.example.com
 
