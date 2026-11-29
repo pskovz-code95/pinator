@@ -1,0 +1,30 @@
+# «Пинатор»: все адреса обрабатывает index.php, прямой доступ к остальным файлам закрыт.
+
+Options -Indexes
+DirectoryIndex index.php
+AddDefaultCharset utf-8
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Если сервер лежит не в корне сайта и адреса не открываются, раскомментируйте
+    # и поправьте строку ниже, например: RewriteBase /pinator/
+    # RewriteBase /
+
+    RewriteRule ^index\.php$ - [L]
+    # Служебные папки и файлы — сразу 403.
+    RewriteRule ^(data|src|templates|tests)(/|$) - [F,L]
+    RewriteRule ^(config\.php|config\.example\.php|README.*|.*\.sqlite.*|.*\.db)$ - [F,L,NC]
+    # Всё остальное — в index.php (статических файлов у сервера нет).
+    RewriteRule ^ index.php [L,QSA]
+</IfModule>
+
+# Запасная защита, если mod_rewrite выключен.
+<FilesMatch "^(config\.php|config\.example\.php|.*\.sqlite.*|.*\.db|.*\.md|.*\.log)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
