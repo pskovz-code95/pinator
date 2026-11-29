@@ -24,6 +24,15 @@ if ! grep -q '<key>ITSAppUsesNonExemptEncryption</key>' "$ROOT/ios/Pinator/Info.
   fail=1
 fi
 
+# iloader и Apple берут имя App ID из Info.plist и отвергают кириллицу.
+# Русское имя под иконкой задаётся в ru.lproj/InfoPlist.strings.
+if grep -A1 -E '<key>CFBundle(Display)?Name</key>' "$ROOT/ios/Pinator/Info.plist" \
+  | grep -v '<key>' | LC_ALL=C grep -q '[^ -~[:space:]]'
+then
+  echo "В Info.plist имя приложения не латиницей. Для бесплатной подписи нужна латиница."
+  fail=1
+fi
+
 if ! grep -q 'CODE_SIGNING_ALLOWED=NO' "$ROOT/.github/workflows/ios-unsigned.yml"; then
   echo "В ios-unsigned.yml нет CODE_SIGNING_ALLOWED=NO."
   fail=1

@@ -81,6 +81,28 @@
 			fileRef = D4AD30B0EE452D3DE3BB7DE0 /* PrivacyInfo.xcprivacy */;
 		};
 
+		86B015029B7913564D67B7FC /* InfoPlist.strings in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = 6783C23B6B437A2F37461FD8 /* InfoPlist.strings */;
+		};
+
+		DFDE4C651FA0A5864F03A5D8 /* ru */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			name = ru;
+			path = ru.lproj/InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+
+		6783C23B6B437A2F37461FD8 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				DFDE4C651FA0A5864F03A5D8 /* ru */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+
 		283DC8CE244F883B39539055 /* AppModel.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -265,6 +287,7 @@
 			files = (
 				BE95390372ABA20A527D8D8F /* Assets.xcassets in Resources */,
 				25A1AF44D9BF284674E3AAA5 /* PrivacyInfo.xcprivacy in Resources */,
+				86B015029B7913564D67B7FC /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -305,6 +328,7 @@
 				AC250E21D9C27C5ADC681A75 /* Info.plist */,
 				D4AD30B0EE452D3DE3BB7DE0 /* PrivacyInfo.xcprivacy */,
 				5170BA2D58570800D8A2985C /* Assets.xcassets */,
+				6783C23B6B437A2F37461FD8 /* InfoPlist.strings */,
 			);
 			path = Pinator;
 			sourceTree = "<group>";

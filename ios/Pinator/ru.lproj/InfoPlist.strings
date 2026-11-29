@@ -1,0 +1,3 @@
+/* Имя под иконкой на iPhone. В Info.plist оно латиницей для бесплатной подписи. */
+"CFBundleDisplayName" = "Пинатор";
+"CFBundleName" = "Pinator";

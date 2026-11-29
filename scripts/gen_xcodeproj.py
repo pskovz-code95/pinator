@@ -34,6 +34,8 @@ def main() -> None:
     for name in APP_SOURCES:
         if not (IOS / "Pinator" / name).is_file():
             raise SystemExit(f"missing {name}")
+    if not (IOS / "Pinator" / "ru.lproj" / "InfoPlist.strings").is_file():
+        raise SystemExit("missing ru.lproj/InfoPlist.strings")
     for name in TEST_SOURCES:
         if not (IOS / "PinatorTests" / name).is_file():
             raise SystemExit(f"missing test {name}")
@@ -66,6 +68,12 @@ def main() -> None:
     assets = xid("file.Assets.xcassets")
     privacy_build = xid("build.PrivacyInfo.xcprivacy")
     assets_build = xid("build.Assets.xcassets")
+    # Имя на экране по-русски живёт в ru.lproj/InfoPlist.strings,
+    # а в самом Info.plist оно латиницей: Apple не принимает кириллицу
+    # в имени App ID при бесплатной подписи (iloader, AltStore, SideStore).
+    infoplist_strings = xid("variant.InfoPlist.strings")
+    infoplist_strings_ru = xid("file.ru.InfoPlist.strings")
+    infoplist_strings_build = xid("build.InfoPlist.strings")
 
     files: list[tuple[str, str, str, str]] = []
     # file_id, build_id or "", path, kind
@@ -108,6 +116,32 @@ def main() -> None:
         f"""\t\t{privacy_build} /* PrivacyInfo.xcprivacy in Resources */ = {{
 \t\t\tisa = PBXBuildFile;
 \t\t\tfileRef = {privacy} /* PrivacyInfo.xcprivacy */;
+\t\t}};"""
+    )
+
+    add(
+        f"""\t\t{infoplist_strings_build} /* InfoPlist.strings in Resources */ = {{
+\t\t\tisa = PBXBuildFile;
+\t\t\tfileRef = {infoplist_strings} /* InfoPlist.strings */;
+\t\t}};"""
+    )
+    add(
+        f"""\t\t{infoplist_strings_ru} /* ru */ = {{
+\t\t\tisa = PBXFileReference;
+\t\t\tlastKnownFileType = text.plist.strings;
+\t\t\tname = ru;
+\t\t\tpath = ru.lproj/InfoPlist.strings;
+\t\t\tsourceTree = "<group>";
+\t\t}};"""
+    )
+    add(
+        f"""\t\t{infoplist_strings} /* InfoPlist.strings */ = {{
+\t\t\tisa = PBXVariantGroup;
+\t\t\tchildren = (
+\t\t\t\t{infoplist_strings_ru} /* ru */,
+\t\t\t);
+\t\t\tname = InfoPlist.strings;
+\t\t\tsourceTree = "<group>";
 \t\t}};"""
     )
 
@@ -212,6 +246,7 @@ def main() -> None:
         [
             (assets_build, "Assets.xcassets in Resources"),
             (privacy_build, "PrivacyInfo.xcprivacy in Resources"),
+            (infoplist_strings_build, "InfoPlist.strings in Resources"),
         ],
     )
     phase(
@@ -228,7 +263,8 @@ def main() -> None:
     app_children += f"""
 \t\t\t\t{info_plist} /* Info.plist */,
 \t\t\t\t{privacy} /* PrivacyInfo.xcprivacy */,
-\t\t\t\t{assets} /* Assets.xcassets */,"""
+\t\t\t\t{assets} /* Assets.xcassets */,
+\t\t\t\t{infoplist_strings} /* InfoPlist.strings */,"""
     add(
         f"""\t\t{app_group} /* Pinator */ = {{
 \t\t\tisa = PBXGroup;
