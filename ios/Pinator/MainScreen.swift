@@ -51,7 +51,7 @@ struct MainScreen: View {
                         } label: {
                             HeartMark(filled: model.isFavorite(quote))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressableControlStyle())
                         .padding(.top, 10)
                         .padding(.trailing, 14)
                         .accessibilityLabel(model.isFavorite(quote) ? "Убрать из избранного" : "В избранное")
@@ -82,14 +82,17 @@ struct MainScreen: View {
             Text("Пинатор")
                 .font(.system(size: 20, weight: .bold))
             Spacer(minLength: 8)
-            Button("Отправить пинатор") { showSubmit = true }
-                .font(.system(size: 16))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            Button {
+                showSubmit = true
+            } label: {
+                CircleGlyph(systemName: "square.and.pencil")
+            }
+            .buttonStyle(PressableControlStyle())
+            .accessibilityLabel("Отправить пинатор")
         }
         .foregroundStyle(.primary)
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.vertical, 8)
         .background(Color(uiColor: .systemBackground).ignoresSafeArea(edges: .top))
         .overlay(alignment: .bottom) {
             Rectangle().fill(Color.primary.opacity(0.12)).frame(height: 0.5)
@@ -99,15 +102,19 @@ struct MainScreen: View {
     @ViewBuilder
     private func quotePager(selection: Binding<String>) -> some View {
         if model.days.isEmpty {
-            VStack(spacing: 12) {
+            VStack(spacing: 16) {
                 if model.isRefreshing {
                     ProgressView()
                 }
                 Text(model.loadError ?? "Сегодняшняя цитата ещё не загружена.")
                     .font(.body)
                     .multilineTextAlignment(.center)
-                Button("Обновить") { Task { await model.refresh() } }
-                    .buttonStyle(.bordered)
+                Button("Обновить") {
+                    Task { await model.refresh() }
+                }
+                .buttonStyle(PrimaryActionStyle())
+                .disabled(model.isRefreshing)
+                .accessibilityLabel("Обновить")
             }
             .padding(28)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -126,11 +133,11 @@ struct MainScreen: View {
     private var bottomBar: some View {
         HStack(spacing: 0) {
             Button { showFavorites = true } label: {
-                Image(systemName: model.favorites.isEmpty ? "heart" : "heart.fill")
-                    .font(.system(size: 20))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                BarIcon(systemName: model.favorites.isEmpty ? "heart" : "heart.fill")
             }
+            .buttonStyle(PressableControlStyle())
             .frame(width: 64)
+            .frame(maxHeight: .infinity)
             .accessibilityLabel("Избранное")
 
             barDivider
@@ -140,9 +147,13 @@ struct MainScreen: View {
                     ShareLink(item: text) {
                         shareLabel
                     }
+                    .buttonStyle(PressableControlStyle(pressedScale: 0.97, pressedOpacity: 0.55))
+                    .accessibilityLabel("Поделиться с другом")
                 } else {
                     shareLabel
                         .foregroundStyle(.secondary)
+                        .accessibilityLabel("Поделиться с другом")
+                        .accessibilityHint("Сейчас нет цитаты, которой можно поделиться")
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -150,15 +161,14 @@ struct MainScreen: View {
             barDivider
 
             Button { showSettings = true } label: {
-                Image(systemName: "gearshape.fill")
-                    .font(.system(size: 20))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                BarIcon(systemName: "gearshape.fill")
             }
+            .buttonStyle(PressableControlStyle())
             .frame(width: 64)
+            .frame(maxHeight: .infinity)
             .accessibilityLabel("Настройки")
         }
-        .frame(height: 52)
-        .buttonStyle(.plain)
+        .frame(height: 56)
         .foregroundStyle(.primary)
         .background(BottomChrome().ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) {
@@ -172,6 +182,7 @@ struct MainScreen: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
     }
 
     private var barDivider: some View {
@@ -212,9 +223,11 @@ private struct QuotePage: View {
                         }
                     }
                     Button("Пожаловаться") { showReport = true }
-                        .font(.system(size: 13))
-                        .foregroundStyle(Color.primary.opacity(0.35))
-                        .padding(.top, 8)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Color.primary.opacity(0.40))
+                        .frame(minHeight: 44)
+                        .buttonStyle(PressableControlStyle(pressedScale: 0.98, pressedOpacity: 0.5))
+                        .accessibilityLabel("Пожаловаться на цитату")
                 }
                 .padding(.horizontal, 28)
                 .padding(.top, 56)
@@ -242,19 +255,89 @@ private struct QuotePage: View {
     }
 }
 
+private struct CircleGlyph: View {
+    var systemName: String
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Color.primary.opacity(0.06))
+            Circle()
+                .stroke(Color.primary.opacity(0.16), lineWidth: 1)
+            Image(systemName: systemName)
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(.primary)
+        }
+        .frame(width: 44, height: 44)
+        .contentShape(Circle())
+    }
+}
+
+private struct BarIcon: View {
+    var systemName: String
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: 20, weight: .medium))
+            .symbolRenderingMode(.monochrome)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+    }
+}
+
 private struct HeartMark: View {
     var filled: Bool
 
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Color.primary.opacity(0.28), lineWidth: 1)
-                .background(Circle().fill(Color(uiColor: .systemBackground).opacity(0.72)))
+                .fill(Color(uiColor: .systemBackground).opacity(0.86))
+            Circle()
+                .stroke(Color.primary.opacity(filled ? 0.10 : 0.22), lineWidth: 1)
             Image(systemName: filled ? "heart.fill" : "heart")
-                .font(.system(size: 16))
-                .foregroundStyle(filled ? Color.primary : Color.primary.opacity(0.55))
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(filled ? Color.red : Color.primary.opacity(0.62))
+                .symbolEffect(.bounce, value: filled)
+                .scaleEffect(filled ? 1.06 : 1)
+                .animation(.spring(response: 0.32, dampingFraction: 0.58), value: filled)
         }
-        .frame(width: 40, height: 40)
+        .frame(width: 44, height: 44)
+        .contentShape(Circle())
+    }
+}
+
+private struct PressableControlStyle: ButtonStyle {
+    var pressedScale: CGFloat = 0.92
+    var pressedOpacity: CGFloat = 0.55
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? pressedScale : 1)
+            .opacity(configuration.isPressed ? pressedOpacity : 1)
+            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
+    }
+}
+
+private struct PrimaryActionStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(Color(uiColor: .systemBackground))
+            .padding(.horizontal, 24)
+            .frame(minWidth: 160, minHeight: 44)
+            .background(
+                Capsule()
+                    .fill(Color.primary.opacity(backgroundOpacity(pressed: configuration.isPressed)))
+            )
+            .scaleEffect(configuration.isPressed && isEnabled ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
+    }
+
+    private func backgroundOpacity(pressed: Bool) -> CGFloat {
+        if !isEnabled { return 0.28 }
+        return pressed ? 0.78 : 1
     }
 }
 
