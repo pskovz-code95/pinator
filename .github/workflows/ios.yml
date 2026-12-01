@@ -1,7 +1,7 @@
 name: iOS
 
 # Сборка без подписи и юнит-тесты. Apple ID не нужен.
-# App Store с апреля 2026 принимает сборки Xcode 26+, поэтому берём macos-26.
+# App Store с апреля 2026 принимает сборки Xcode 26+. Раннер macos-15, Xcode 26 выбираем шагом ниже.
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
 
 jobs:
   simulator:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4

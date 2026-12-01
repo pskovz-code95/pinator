@@ -15,7 +15,8 @@ permissions:
 
 jobs:
   unsigned-ipa:
-    runs-on: macos-26
+    # Xcode 26 есть и на macos-15; этот раннер обычно быстрее выдают, чем macos-26.
+    runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
