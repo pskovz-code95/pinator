@@ -201,40 +201,47 @@ private struct QuotePage: View {
 
     var body: some View {
         GeometryReader { geo in
-            ScrollView {
-                VStack(spacing: 18) {
-                    Text(caption)
-                        .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
-                    Text(day.quote.text)
-                        .font(.system(size: 26))
-                        .multilineTextAlignment(.center)
-                        .lineSpacing(6)
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let author = day.quote.author?.trimmingCharacters(in: .whitespacesAndNewlines),
-                       !author.isEmpty {
-                        HStack {
-                            Spacer(minLength: 0)
-                            Text(author)
-                                .font(.system(size: 18))
-                                .foregroundStyle(Color.primary.opacity(0.38))
-                                .multilineTextAlignment(.trailing)
+            ZStack(alignment: .bottomLeading) {
+                ScrollView {
+                    VStack(spacing: 18) {
+                        Text(caption)
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
+                        Text(day.quote.text)
+                            .font(.system(size: 26))
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(6)
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let author = day.quote.author?.trimmingCharacters(in: .whitespacesAndNewlines),
+                           !author.isEmpty {
+                            HStack {
+                                Spacer(minLength: 0)
+                                Text(author)
+                                    .font(.system(size: 18))
+                                    .foregroundStyle(Color.primary.opacity(0.38))
+                                    .multilineTextAlignment(.trailing)
+                            }
                         }
                     }
-                    Button("Пожаловаться") { showReport = true }
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Color.primary.opacity(0.40))
-                        .frame(minHeight: 44)
-                        .buttonStyle(PressableControlStyle(pressedScale: 0.98, pressedOpacity: 0.5))
-                        .accessibilityLabel("Пожаловаться на цитату")
+                    .padding(.horizontal, 28)
+                    .padding(.top, 56)
+                    .padding(.bottom, 56)
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .center)
+                    .accessibilityElement(children: .combine)
                 }
-                .padding(.horizontal, 28)
-                .padding(.top, 56)
-                .padding(.bottom, 24)
-                .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .center)
+                .scrollIndicators(.hidden)
+
+                Button {
+                    showReport = true
+                } label: {
+                    ReportMark()
+                }
+                .buttonStyle(PressableControlStyle())
+                .padding(.leading, 14)
+                .padding(.bottom, 10)
+                .accessibilityLabel("Пожаловаться")
             }
-            .scrollIndicators(.hidden)
         }
         .confirmationDialog("Пожаловаться на цитату", isPresented: $showReport, titleVisibility: .visible) {
             Button("Оскорбительное содержание") { Task { await model.report(quote: day.quote, reason: "offensive") } }
@@ -242,7 +249,6 @@ private struct QuotePage: View {
             Button("Другое") { Task { await model.report(quote: day.quote, reason: "other") } }
             Button("Отмена", role: .cancel) {}
         }
-        .accessibilityElement(children: .combine)
     }
 
     private var caption: String {
@@ -252,6 +258,23 @@ private struct QuotePage: View {
             return "\(title)  ·  листайте влево"
         }
         return "\(title)  ·  \(index + 1) из \(total)"
+    }
+}
+
+private struct ReportMark: View {
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Color(uiColor: .systemBackground).opacity(0.72))
+            Circle()
+                .stroke(Color.primary.opacity(0.12), lineWidth: 1)
+            Image(systemName: "flag")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Color.primary.opacity(0.32))
+        }
+        .frame(width: 36, height: 36)
+        .frame(width: 44, height: 44)
+        .contentShape(Circle())
     }
 }
 
