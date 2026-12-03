@@ -27,6 +27,7 @@ struct SettingsSheet: View {
                             set: { enabled in Task { await model.setNotifications(enabled: enabled) } }
                         )
                     )
+                    .tint(Color(.systemGreen))
                     DatePicker(
                         "Время",
                         selection: Binding(

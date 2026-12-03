@@ -1,12 +1,16 @@
 import SwiftUI
 import UIKit
 
+private let controlSize: CGFloat = 44
+private let chromeInset: CGFloat = 16
+
 struct MainScreen: View {
     @Environment(AppModel.self) private var model
     @State private var showSubmit = false
     @State private var showFavorites = false
     @State private var showSettings = false
     @State private var heartTick = 0
+    @State private var reportQuote: Quote?
 
     var body: some View {
         @Bindable var model = model
@@ -52,8 +56,8 @@ struct MainScreen: View {
                             HeartMark(filled: model.isFavorite(quote))
                         }
                         .buttonStyle(PressableControlStyle())
-                        .padding(.top, 10)
-                        .padding(.trailing, 14)
+                        .padding(.top, chromeInset)
+                        .padding(.trailing, chromeInset)
                         .accessibilityLabel(model.isFavorite(quote) ? "Убрать из избранного" : "В избранное")
                         .sensoryFeedback(.impact(weight: .light), trigger: heartTick)
                     }
@@ -61,6 +65,17 @@ struct MainScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 bottomBar
+            }
+
+            if let quote = reportQuote {
+                ReportMenuOverlay(
+                    onReason: { reason in
+                        dismissReport()
+                        Task { await model.report(quote: quote, reason: reason) }
+                    },
+                    onCancel: dismissReport
+                )
+                .zIndex(10)
             }
         }
         .task { await model.refresh() }
@@ -77,6 +92,22 @@ struct MainScreen: View {
         .sheet(isPresented: $showSettings) { SettingsSheet() }
     }
 
+    private func presentReport(_ quote: Quote) {
+        var transaction = Transaction()
+        transaction.animation = nil
+        withTransaction(transaction) {
+            reportQuote = quote
+        }
+    }
+
+    private func dismissReport() {
+        var transaction = Transaction()
+        transaction.animation = nil
+        withTransaction(transaction) {
+            reportQuote = nil
+        }
+    }
+
     private var topBar: some View {
         HStack(alignment: .center, spacing: 12) {
             Text("Пинатор")
@@ -91,7 +122,7 @@ struct MainScreen: View {
             .accessibilityLabel("Отправить пинатор")
         }
         .foregroundStyle(.primary)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, chromeInset)
         .padding(.vertical, 8)
         .background(Color(uiColor: .systemBackground).ignoresSafeArea(edges: .top))
         .overlay(alignment: .bottom) {
@@ -121,9 +152,11 @@ struct MainScreen: View {
         } else {
             TabView(selection: selection) {
                 ForEach(Array(model.days.enumerated()), id: \.element.id) { index, day in
-                    QuotePage(day: day, index: index, total: model.days.count)
-                        .tag(day.date)
-                        .background(MosaicBackground())
+                    QuotePage(day: day, index: index, total: model.days.count) {
+                        presentReport(day.quote)
+                    }
+                    .tag(day.date)
+                    .background(MosaicBackground())
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
@@ -136,21 +169,18 @@ struct MainScreen: View {
                 BarIcon(systemName: model.favorites.isEmpty ? "heart" : "heart.fill")
             }
             .buttonStyle(PressableControlStyle())
-            .frame(width: 64)
-            .frame(maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityLabel("Избранное")
-
-            barDivider
 
             Group {
                 if let text = model.shareText {
                     ShareLink(item: text) {
-                        shareLabel
+                        BarIcon(systemName: "square.and.arrow.up")
                     }
-                    .buttonStyle(PressableControlStyle(pressedScale: 0.97, pressedOpacity: 0.55))
+                    .buttonStyle(PressableControlStyle())
                     .accessibilityLabel("Поделиться с другом")
                 } else {
-                    shareLabel
+                    BarIcon(systemName: "square.and.arrow.up")
                         .foregroundStyle(.secondary)
                         .accessibilityLabel("Поделиться с другом")
                         .accessibilityHint("Сейчас нет цитаты, которой можно поделиться")
@@ -158,37 +188,28 @@ struct MainScreen: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            barDivider
-
             Button { showSettings = true } label: {
                 BarIcon(systemName: "gearshape.fill")
             }
             .buttonStyle(PressableControlStyle())
-            .frame(width: 64)
-            .frame(maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityLabel("Настройки")
         }
         .frame(height: 56)
         .foregroundStyle(.primary)
-        .background(BottomChrome().ignoresSafeArea(edges: .bottom))
+        .background {
+            if #available(iOS 26, *) {
+                Rectangle()
+                    .fill(.clear)
+                    .glassEffect(.regular, in: Rectangle())
+                    .ignoresSafeArea(edges: .bottom)
+            } else {
+                BottomChrome().ignoresSafeArea(edges: .bottom)
+            }
+        }
         .overlay(alignment: .top) {
             Rectangle().fill(Color.primary.opacity(0.16)).frame(height: 0.5)
         }
-    }
-
-    private var shareLabel: some View {
-        Text("Поделиться с другом")
-            .font(.system(size: 17, weight: .semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Rectangle())
-    }
-
-    private var barDivider: some View {
-        Rectangle()
-            .fill(Color.primary.opacity(0.15))
-            .frame(width: 0.5, height: 28)
     }
 }
 
@@ -197,7 +218,7 @@ private struct QuotePage: View {
     var day: DayAssignment
     var index: Int
     var total: Int
-    @State private var showReport = false
+    var onReport: () -> Void
 
     var body: some View {
         GeometryReader { geo in
@@ -232,22 +253,14 @@ private struct QuotePage: View {
                 }
                 .scrollIndicators(.hidden)
 
-                Button {
-                    showReport = true
-                } label: {
+                Button(action: onReport) {
                     ReportMark()
                 }
                 .buttonStyle(PressableControlStyle())
-                .padding(.leading, 14)
-                .padding(.bottom, 10)
+                .padding(.leading, chromeInset)
+                .padding(.bottom, chromeInset)
                 .accessibilityLabel("Пожаловаться")
             }
-        }
-        .confirmationDialog("Пожаловаться на цитату", isPresented: $showReport, titleVisibility: .visible) {
-            Button("Оскорбительное содержание") { Task { await model.report(quote: day.quote, reason: "offensive") } }
-            Button("Спам") { Task { await model.report(quote: day.quote, reason: "spam") } }
-            Button("Другое") { Task { await model.report(quote: day.quote, reason: "other") } }
-            Button("Отмена", role: .cancel) {}
         }
     }
 
@@ -261,20 +274,109 @@ private struct QuotePage: View {
     }
 }
 
-private struct ReportMark: View {
+private struct ReportMenuOverlay: View {
+    var onReason: (String) -> Void
+    var onCancel: () -> Void
+
     var body: some View {
         ZStack {
-            Circle()
-                .fill(Color(uiColor: .systemBackground).opacity(0.72))
-            Circle()
-                .stroke(Color.primary.opacity(0.12), lineWidth: 1)
-            Image(systemName: "flag")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Color.primary.opacity(0.32))
+            Color.black.opacity(0.45)
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onCancel)
+
+            VStack(spacing: 0) {
+                Text("Пожаловаться на цитату")
+                    .font(.system(size: 17, weight: .semibold))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 18)
+                    .padding(.bottom, 14)
+
+                menuSeparator
+                menuButton("Оскорбительное содержание") { onReason("offensive") }
+                menuSeparator
+                menuButton("Спам") { onReason("spam") }
+                menuSeparator
+                menuButton("Другое") { onReason("other") }
+                menuSeparator
+                menuButton("Отмена", emphasized: true, action: onCancel)
+            }
+            .frame(width: 300)
+            .modifier(ReportMenuChrome())
         }
-        .frame(width: 36, height: 36)
-        .frame(width: 44, height: 44)
-        .contentShape(Circle())
+        .transaction { $0.animation = nil }
+    }
+
+    private func menuButton(_ title: String, emphasized: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 17, weight: emphasized ? .semibold : .regular))
+                .foregroundStyle(.primary)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var menuSeparator: some View {
+        Rectangle()
+            .fill(Color.primary.opacity(0.12))
+            .frame(height: 0.5)
+    }
+}
+
+private struct ReportMenuChrome: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        } else {
+            content
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(Color.primary.opacity(0.12), lineWidth: 1)
+                }
+        }
+    }
+}
+
+private struct RoundControlChrome: ViewModifier {
+    var legacyFill: Color
+    var legacyStroke: Color
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content
+                .frame(width: controlSize, height: controlSize)
+                .contentShape(Circle())
+                .glassEffect(.regular.interactive(), in: Circle())
+        } else {
+            content
+                .frame(width: controlSize, height: controlSize)
+                .background {
+                    ZStack {
+                        Circle().fill(legacyFill)
+                        Circle().stroke(legacyStroke, lineWidth: 1)
+                    }
+                }
+                .contentShape(Circle())
+        }
+    }
+}
+
+private struct ReportMark: View {
+    var body: some View {
+        Image(systemName: "flag")
+            .font(.system(size: 18, weight: .medium))
+            .foregroundStyle(Color.primary.opacity(0.62))
+            .modifier(RoundControlChrome(
+                legacyFill: Color(uiColor: .systemBackground).opacity(0.86),
+                legacyStroke: Color.primary.opacity(0.22)
+            ))
     }
 }
 
@@ -282,17 +384,20 @@ private struct CircleGlyph: View {
     var systemName: String
 
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(Color.primary.opacity(0.06))
-            Circle()
-                .stroke(Color.primary.opacity(0.16), lineWidth: 1)
-            Image(systemName: systemName)
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(.primary)
-        }
-        .frame(width: 44, height: 44)
-        .contentShape(Circle())
+        Image(systemName: systemName)
+            .font(.system(size: 18, weight: .medium))
+            .foregroundStyle(.primary)
+            .offset(opticalOffset)
+            .modifier(RoundControlChrome(
+                legacyFill: Color.primary.opacity(0.06),
+                legacyStroke: Color.primary.opacity(0.16)
+            ))
+    }
+
+    // square.and.pencil sits low-left in its bounding box because the pencil
+    // occupies the top-right; a small shift centers the square optically.
+    private var opticalOffset: CGSize {
+        systemName == "square.and.pencil" ? CGSize(width: 1.5, height: -1.5) : .zero
     }
 }
 
@@ -303,8 +408,20 @@ private struct BarIcon: View {
         Image(systemName: systemName)
             .font(.system(size: 20, weight: .medium))
             .symbolRenderingMode(.monochrome)
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
+            .frame(width: controlSize, height: controlSize)
+            .contentShape(Circle())
+            .modifier(BarIconChrome())
+    }
+}
+
+private struct BarIconChrome: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content.glassEffect(.regular.interactive(), in: Circle())
+        } else {
+            content
+        }
     }
 }
 
@@ -312,20 +429,16 @@ private struct HeartMark: View {
     var filled: Bool
 
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(Color(uiColor: .systemBackground).opacity(0.86))
-            Circle()
-                .stroke(Color.primary.opacity(filled ? 0.10 : 0.22), lineWidth: 1)
-            Image(systemName: filled ? "heart.fill" : "heart")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(filled ? Color.red : Color.primary.opacity(0.62))
-                .symbolEffect(.bounce, value: filled)
-                .scaleEffect(filled ? 1.06 : 1)
-                .animation(.spring(response: 0.32, dampingFraction: 0.58), value: filled)
-        }
-        .frame(width: 44, height: 44)
-        .contentShape(Circle())
+        Image(systemName: filled ? "heart.fill" : "heart")
+            .font(.system(size: 18, weight: .medium))
+            .foregroundStyle(filled ? Color.red : Color.primary.opacity(0.62))
+            .symbolEffect(.bounce, value: filled)
+            .scaleEffect(filled ? 1.06 : 1)
+            .animation(.spring(response: 0.32, dampingFraction: 0.58), value: filled)
+            .modifier(RoundControlChrome(
+                legacyFill: Color(uiColor: .systemBackground).opacity(0.86),
+                legacyStroke: Color.primary.opacity(filled ? 0.10 : 0.22)
+            ))
     }
 }
 

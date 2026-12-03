@@ -50,6 +50,7 @@ struct SubmitSheet: View {
                             Text("Текст не оскорбляет и не нарушает закон. Его опубликуют только после проверки.")
                                 .font(.footnote)
                         }
+                        .tint(Color(.systemGreen))
                         if !error.isEmpty {
                             Text(error)
                                 .font(.footnote)
