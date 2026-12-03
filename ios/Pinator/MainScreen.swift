@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-private let controlSize: CGFloat = 44
+private let roundButtonSide: CGFloat = 44
 private let chromeInset: CGFloat = 16
 
 struct MainScreen: View {
@@ -351,12 +351,12 @@ private struct RoundControlChrome: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26, *) {
             content
-                .frame(width: controlSize, height: controlSize)
+                .frame(width: roundButtonSide, height: roundButtonSide)
                 .contentShape(Circle())
                 .glassEffect(.regular.interactive(), in: Circle())
         } else {
             content
-                .frame(width: controlSize, height: controlSize)
+                .frame(width: roundButtonSide, height: roundButtonSide)
                 .background {
                     ZStack {
                         Circle().fill(legacyFill)
@@ -408,7 +408,7 @@ private struct BarIcon: View {
         Image(systemName: systemName)
             .font(.system(size: 20, weight: .medium))
             .symbolRenderingMode(.monochrome)
-            .frame(width: controlSize, height: controlSize)
+            .frame(width: roundButtonSide, height: roundButtonSide)
             .contentShape(Circle())
             .modifier(BarIconChrome())
     }
