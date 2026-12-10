@@ -1,0 +1,91 @@
+import SwiftUI
+import UIKit
+import XCTest
+@testable import Pinator
+
+/// Снимки главного экрана на разных размерах. В CI папка задаётся через
+/// TEST_RUNNER_PINATOR_SNAPSHOT_DIR и выгружается как артефакт. Без неё тест
+/// всё равно проверяет раскладку, но ничего не пишет на диск.
+final class LayoutSnapshotTests: XCTestCase {
+    @MainActor
+    private func makeModel(offline: Bool) -> AppModel {
+        let suite = "pinator.snapshot.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        let model = AppModel(defaults: defaults)
+        let quotes = [
+            Quote(id: 1, text: "Поспешишь — людей насмешишь.", author: "Русская пословица"),
+            Quote(id: 2, text: "Утро вечера мудренее.", author: nil),
+            Quote(id: 3, text: "Лучше поздно, чем никогда.", author: nil),
+        ]
+        model.quotes = quotes
+        model.days = [
+            DayAssignment(date: "2026-12-08", quote: quotes[1]),
+            DayAssignment(date: "2026-12-09", quote: quotes[2]),
+            DayAssignment(date: "2026-12-10", quote: quotes[0]),
+        ]
+        model.today = "2026-12-10"
+        model.selectedDate = "2026-12-10"
+        model.serverURL = "https://offline.invalid" // refresh() не достучится и оставит данные как есть
+        model.isOffline = offline
+        model.favorites = []
+        return model
+    }
+
+    @MainActor
+    private func snapshot(
+        _ screen: (name: String, width: CGFloat, height: CGFloat, scale: CGFloat),
+        dark: Bool,
+        offline: Bool
+    ) throws -> UIImage {
+        let model = makeModel(offline: offline)
+        let hosting = UIHostingController(
+            rootView: MainScreen()
+                .environment(model)
+                .environment(\.displayScale, screen.scale)
+        )
+        hosting.overrideUserInterfaceStyle = dark ? .dark : .light
+        let hasIsland = screen.height > 800
+        hosting.additionalSafeAreaInsets = UIEdgeInsets(
+            top: hasIsland ? 62 : 20, left: 0, bottom: hasIsland ? 34 : 0, right: 0
+        )
+        let frame = CGRect(x: 0, y: 0, width: screen.width, height: screen.height)
+        let window = UIWindow(frame: frame)
+        window.rootViewController = hosting
+        window.makeKeyAndVisible()
+        hosting.view.frame = frame
+        hosting.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        hosting.view.layoutIfNeeded()
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = screen.scale
+        format.opaque = true
+        let image = UIGraphicsImageRenderer(size: frame.size, format: format).image { _ in
+            hosting.view.drawHierarchy(in: frame, afterScreenUpdates: true)
+        }
+        window.isHidden = true
+        return image
+    }
+
+    @MainActor
+    func testMainScreenRendersOnAllScreens() throws {
+        let directory = ProcessInfo.processInfo.environment["PINATOR_SNAPSHOT_DIR"]
+        if let directory {
+            try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
+        }
+        for screen in pinatorScreens {
+            for dark in [false, true] {
+                let image = try snapshot(screen, dark: dark, offline: true)
+                XCTAssertEqual(image.size, CGSize(width: screen.width, height: screen.height))
+                let name = "\(screen.name)-\(dark ? "dark" : "light").png"
+                if let directory, let data = image.pngData() {
+                    try data.write(to: URL(fileURLWithPath: directory).appendingPathComponent(name))
+                }
+                let attachment = XCTAttachment(image: image)
+                attachment.name = name
+                attachment.lifetime = .keepAlways
+                add(attachment)
+            }
+        }
+    }
+}

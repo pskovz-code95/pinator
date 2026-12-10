@@ -40,6 +40,8 @@ jobs:
             build-for-testing
           UDID=$(xcrun simctl list devices available | sed -nE 's/.*iPhone[^()]*\(([0-9A-Fa-f-]{36})\).*/\1/p' | head -1 || true)
           if [ -n "$UDID" ]; then
+            mkdir -p "$RUNNER_TEMP/snapshots"
+            TEST_RUNNER_PINATOR_SNAPSHOT_DIR="$RUNNER_TEMP/snapshots" \
             xcodebuild \
               -project ios/Pinator.xcodeproj \
               -scheme Pinator \
@@ -53,3 +55,12 @@ jobs:
           else
             echo "Симулятор iPhone не найден, тесты не запущены. Сборка уже прошла."
           fi
+
+      - name: Снимки экрана на разных размерах
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: layout-snapshots
+          path: ${{ runner.temp }}/snapshots
+          if-no-files-found: ignore
+          retention-days: 30

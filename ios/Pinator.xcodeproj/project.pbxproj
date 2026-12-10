@@ -71,6 +71,16 @@
 			fileRef = 1D19F92734C61E60E0E8A25C /* QuoteFormattingTests.swift */;
 		};
 
+		A1B2C3D4E5F60718293A4B5C /* MosaicBackgroundTests.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = B1C2D3E4F5061728394A5B6C /* MosaicBackgroundTests.swift */;
+		};
+
+		C1D2E3F405162738495A6B7C /* LayoutSnapshotTests.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = D1E2F30415263748596A7B8C /* LayoutSnapshotTests.swift */;
+		};
+
 		BE95390372ABA20A527D8D8F /* Assets.xcassets in Resources */ = {
 			isa = PBXBuildFile;
 			fileRef = 5170BA2D58570800D8A2985C /* Assets.xcassets */;
@@ -194,6 +204,20 @@
 			sourceTree = "<group>";
 		};
 
+		B1C2D3E4F5061728394A5B6C /* MosaicBackgroundTests.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = MosaicBackgroundTests.swift;
+			sourceTree = "<group>";
+		};
+
+		D1E2F30415263748596A7B8C /* LayoutSnapshotTests.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = LayoutSnapshotTests.swift;
+			sourceTree = "<group>";
+		};
+
 		AC250E21D9C27C5ADC681A75 /* Info.plist */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.plist.xml;
@@ -297,6 +321,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				7536FBA9615A3B066ED1DD1A /* QuoteFormattingTests.swift in Sources */,
+				C1D2E3F405162738495A6B7C /* LayoutSnapshotTests.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* MosaicBackgroundTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -338,6 +364,8 @@
 			isa = PBXGroup;
 			children = (
 				1D19F92734C61E60E0E8A25C /* QuoteFormattingTests.swift */,
+				D1E2F30415263748596A7B8C /* LayoutSnapshotTests.swift */,
+				B1C2D3E4F5061728394A5B6C /* MosaicBackgroundTests.swift */,
 			);
 			path = PinatorTests;
 			sourceTree = "<group>";
@@ -441,7 +469,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Pinator/Info.plist;
@@ -449,7 +477,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.6;
+				MARKETING_VERSION = 0.1.7;
 				PRODUCT_NAME = Pinator;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -469,7 +497,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Pinator/Info.plist;
@@ -477,7 +505,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.6;
+				MARKETING_VERSION = 0.1.7;
 				PRODUCT_NAME = Pinator;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -495,7 +523,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -503,7 +531,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.6;
+				MARKETING_VERSION = 0.1.7;
 				PRODUCT_BUNDLE_IDENTIFIER = ru.pskovz.pinator.tests;
 				PRODUCT_NAME = PinatorTests;
 				SDKROOT = iphoneos;
@@ -520,7 +548,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -528,7 +556,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.6;
+				MARKETING_VERSION = 0.1.7;
 				PRODUCT_BUNDLE_IDENTIFIER = ru.pskovz.pinator.tests;
 				PRODUCT_NAME = PinatorTests;
 				SDKROOT = iphoneos;

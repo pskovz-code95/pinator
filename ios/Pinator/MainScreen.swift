@@ -3,6 +3,21 @@ import UIKit
 
 private let roundButtonSide: CGFloat = 44
 private let chromeInset: CGFloat = 16
+private let bottomBarHeight: CGFloat = 56
+
+private struct TopChromeHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 60
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+private struct SafeInsetsKey: PreferenceKey {
+    static var defaultValue = EdgeInsets()
+    static func reduce(value: inout EdgeInsets, nextValue: () -> EdgeInsets) {
+        value = nextValue()
+    }
+}
 
 struct MainScreen: View {
     @Environment(AppModel.self) private var model
@@ -11,61 +26,28 @@ struct MainScreen: View {
     @State private var showSettings = false
     @State private var heartTick = 0
     @State private var reportQuote: Quote?
+    @State private var topChromeHeight: CGFloat = 60
+    @State private var safeInsets = EdgeInsets()
 
     var body: some View {
         @Bindable var model = model
         ZStack {
-            MosaicBackground()
-            VStack(spacing: 0) {
-                topBar
-                if let banner = model.banner {
-                    Text(banner)
-                        .font(.footnote)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .background(Color.primary.opacity(0.06))
-                } else if model.showsPlaceholderWarning {
-                    Button {
-                        showSettings = true
-                    } label: {
-                        Text("Укажите адрес своего сервера в настройках")
-                            .font(.footnote)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
-                    }
-                    .buttonStyle(.plain)
-                    .background(Color.primary.opacity(0.06))
-                } else if model.isOffline {
-                    Text("Нет сети — показаны сохранённые цитаты")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                }
-
-                ZStack(alignment: .topTrailing) {
-                    quotePager(selection: $model.selectedDate)
-                    if let quote = model.selectedQuote {
-                        Button {
-                            model.toggleFavorite(quote)
-                            heartTick += 1
-                        } label: {
-                            HeartMark(filled: model.isFavorite(quote))
-                        }
-                        .buttonStyle(PressableControlStyle())
-                        .padding(.top, chromeInset)
-                        .padding(.trailing, chromeInset)
-                        .accessibilityLabel(model.isFavorite(quote) ? "Убрать из избранного" : "В избранное")
-                        .sensoryFeedback(.impact(weight: .light), trigger: heartTick)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                bottomBar
+            if model.days.isEmpty {
+                MosaicBackground()
             }
+
+            // Один полноэкранный слой: каждая страница рисует свою подложку на весь
+            // экран (под верхней панелью, баннером, нижней панелью и вырезом),
+            // поэтому фон листается вместе с цитатой.
+            pagerLayer(
+                selection: $model.selectedDate,
+                topInset: safeInsets.top + topChromeHeight,
+                bottomInset: safeInsets.bottom + bottomBarHeight
+            )
+
+            // Верхняя панель, баннер, кнопки и нижняя панель лежат поверх страниц
+            // без собственного фона: сквозь них видна листающаяся подложка.
+            chromeLayer
 
             if let quote = reportQuote {
                 ReportMenuOverlay(
@@ -78,6 +60,14 @@ struct MainScreen: View {
                 .zIndex(10)
             }
         }
+        .background {
+            // Безопасные зоны читаем снаружи: внутри полноэкранного слоя они обнулены.
+            GeometryReader { proxy in
+                Color.clear.preference(key: SafeInsetsKey.self, value: proxy.safeAreaInsets)
+            }
+        }
+        .onPreferenceChange(TopChromeHeightKey.self) { topChromeHeight = $0 }
+        .onPreferenceChange(SafeInsetsKey.self) { safeInsets = $0 }
         .task { await model.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
             Task { await model.refresh() }
@@ -124,14 +114,91 @@ struct MainScreen: View {
         .foregroundStyle(.primary)
         .padding(.horizontal, chromeInset)
         .padding(.vertical, 8)
-        .background(Color(uiColor: .systemBackground).ignoresSafeArea(edges: .top))
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(Color.primary.opacity(0.12)).frame(height: 0.5)
+    }
+
+    /// Строка состояния под верхней панелью. Фона у неё нет, чтобы подложка
+    /// страницы проходила под текстом и двигалась вместе с цитатой.
+    @ViewBuilder
+    private var statusStrip: some View {
+        if let banner = model.banner {
+            Text(banner)
+                .font(.footnote)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+        } else if model.showsPlaceholderWarning {
+            Button {
+                showSettings = true
+            } label: {
+                Text("Укажите адрес своего сервера в настройках")
+                    .font(.footnote)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+            }
+            .buttonStyle(.plain)
+        } else if model.isOffline {
+            Text("Нет сети — показаны сохранённые цитаты")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+        }
+    }
+
+    private var chromeLayer: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                topBar
+                statusStrip
+            }
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: TopChromeHeightKey.self, value: proxy.size.height)
+                }
+            }
+
+            // Кнопки «избранное» и «пожаловаться» не листаются вместе со страницей
+            // и действуют на цитату, которая сейчас на экране.
+            Color.clear
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .allowsHitTesting(false)
+                .overlay(alignment: .topTrailing) {
+                    if let quote = model.selectedQuote {
+                        Button {
+                            model.toggleFavorite(quote)
+                            heartTick += 1
+                        } label: {
+                            HeartMark(filled: model.isFavorite(quote))
+                        }
+                        .buttonStyle(PressableControlStyle())
+                        .padding(.top, chromeInset)
+                        .padding(.trailing, chromeInset)
+                        .accessibilityLabel(model.isFavorite(quote) ? "Убрать из избранного" : "В избранное")
+                        .sensoryFeedback(.impact(weight: .light), trigger: heartTick)
+                    }
+                }
+                .overlay(alignment: .bottomLeading) {
+                    if let quote = model.selectedQuote {
+                        Button {
+                            presentReport(quote)
+                        } label: {
+                            ReportMark()
+                        }
+                        .buttonStyle(PressableControlStyle())
+                        .padding(.leading, chromeInset)
+                        .padding(.bottom, chromeInset)
+                        .accessibilityLabel("Пожаловаться")
+                    }
+                }
+
+            bottomBar
         }
     }
 
     @ViewBuilder
-    private func quotePager(selection: Binding<String>) -> some View {
+    private func pagerLayer(selection: Binding<String>, topInset: CGFloat, bottomInset: CGFloat) -> some View {
         if model.days.isEmpty {
             VStack(spacing: 16) {
                 if model.isRefreshing {
@@ -148,18 +215,25 @@ struct MainScreen: View {
                 .accessibilityLabel("Обновить")
             }
             .padding(28)
+            .padding(.top, topInset)
+            .padding(.bottom, bottomInset)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .ignoresSafeArea()
         } else {
             TabView(selection: selection) {
                 ForEach(Array(model.days.enumerated()), id: \.element.id) { index, day in
-                    QuotePage(day: day, index: index, total: model.days.count) {
-                        presentReport(day.quote)
-                    }
+                    QuotePage(
+                        day: day,
+                        index: index,
+                        total: model.days.count,
+                        topInset: topInset,
+                        bottomInset: bottomInset
+                    )
                     .tag(day.date)
-                    .background(MosaicBackground())
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .ignoresSafeArea()
         }
     }
 
@@ -195,16 +269,20 @@ struct MainScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityLabel("Настройки")
         }
-        .frame(height: 56)
+        .frame(height: bottomBarHeight)
         .foregroundStyle(.primary)
         .background {
+            // Стекло/материал без собственной заливки: сквозь панель видна
+            // подложка страницы, которая листается вместе с цитатой.
             if #available(iOS 26, *) {
                 Rectangle()
                     .fill(.clear)
                     .glassEffect(.regular, in: Rectangle())
                     .ignoresSafeArea(edges: .bottom)
             } else {
-                BottomChrome().ignoresSafeArea(edges: .bottom)
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .ignoresSafeArea(edges: .bottom)
             }
         }
         .overlay(alignment: .top) {
@@ -218,50 +296,51 @@ private struct QuotePage: View {
     var day: DayAssignment
     var index: Int
     var total: Int
-    var onReport: () -> Void
+    /// Сколько сверху и снизу занимают панели вместе с безопасными зонами.
+    /// Страница сама растянута на весь экран, а текст центрируется между панелями.
+    var topInset: CGFloat
+    var bottomInset: CGFloat
 
     var body: some View {
         GeometryReader { geo in
-            ZStack(alignment: .bottomLeading) {
-                ScrollView {
-                    VStack(spacing: 18) {
-                        Text(caption)
-                            .font(.system(size: 13))
-                            .foregroundStyle(.secondary)
-                        Text(day.quote.text)
-                            .font(.system(size: 26))
-                            .multilineTextAlignment(.center)
-                            .lineSpacing(6)
-                            .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if let author = day.quote.author?.trimmingCharacters(in: .whitespacesAndNewlines),
-                           !author.isEmpty {
-                            HStack {
-                                Spacer(minLength: 0)
-                                Text(author)
-                                    .font(.system(size: 18))
-                                    .foregroundStyle(Color.primary.opacity(0.38))
-                                    .multilineTextAlignment(.trailing)
-                            }
+            ScrollView {
+                VStack(spacing: 18) {
+                    Text(caption)
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                    Text(day.quote.text)
+                        .font(.system(size: 26))
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(6)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let author = day.quote.author?.trimmingCharacters(in: .whitespacesAndNewlines),
+                       !author.isEmpty {
+                        HStack {
+                            Spacer(minLength: 0)
+                            Text(author)
+                                .font(.system(size: 18))
+                                .foregroundStyle(Color.primary.opacity(0.38))
+                                .multilineTextAlignment(.trailing)
                         }
                     }
-                    .padding(.horizontal, 28)
-                    .padding(.top, 56)
-                    .padding(.bottom, 56)
-                    .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .center)
-                    .accessibilityElement(children: .combine)
                 }
-                .scrollIndicators(.hidden)
-
-                Button(action: onReport) {
-                    ReportMark()
-                }
-                .buttonStyle(PressableControlStyle())
-                .padding(.leading, chromeInset)
-                .padding(.bottom, chromeInset)
-                .accessibilityLabel("Пожаловаться")
+                .padding(.horizontal, 28)
+                .padding(.top, 56)
+                .padding(.bottom, 56)
+                .frame(
+                    maxWidth: .infinity,
+                    minHeight: max(0, geo.size.height - topInset - bottomInset),
+                    alignment: .center
+                )
+                .padding(.top, topInset)
+                .padding(.bottom, bottomInset)
+                .accessibilityElement(children: .combine)
             }
+            .scrollIndicators(.hidden)
         }
+        .ignoresSafeArea()
+        .background { MosaicBackground() }
     }
 
     private var caption: String {
@@ -474,20 +553,6 @@ private struct PrimaryActionStyle: ButtonStyle {
     private func backgroundOpacity(pressed: Bool) -> CGFloat {
         if !isEnabled { return 0.28 }
         return pressed ? 0.78 : 1
-    }
-}
-
-private struct BottomChrome: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        LinearGradient(
-            colors: colorScheme == .dark
-                ? [Color(white: 0.18), Color(white: 0.11)]
-                : [Color(white: 0.94), Color(white: 0.78)],
-            startPoint: .top,
-            endPoint: .bottom
-        )
     }
 }
 
