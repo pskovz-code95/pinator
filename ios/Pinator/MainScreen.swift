@@ -160,38 +160,43 @@ struct MainScreen: View {
             }
 
             // Кнопки «избранное» и «пожаловаться» не листаются вместе со страницей
-            // и действуют на цитату, которая сейчас на экране.
-            Color.clear
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .allowsHitTesting(false)
-                .overlay(alignment: .topTrailing) {
-                    if let quote = model.selectedQuote {
-                        Button {
-                            model.toggleFavorite(quote)
-                            heartTick += 1
-                        } label: {
-                            HeartMark(filled: model.isFavorite(quote))
+            // и действуют на цитату, которая сейчас на экране. Пустое место между
+            // ними прозрачно для касаний, поэтому листание страниц работает.
+            ZStack {
+                Color.clear
+                    .allowsHitTesting(false)
+                VStack(spacing: 0) {
+                    HStack {
+                        Spacer(minLength: 0)
+                        if let quote = model.selectedQuote {
+                            Button {
+                                model.toggleFavorite(quote)
+                                heartTick += 1
+                            } label: {
+                                HeartMark(filled: model.isFavorite(quote))
+                            }
+                            .buttonStyle(PressableControlStyle())
+                            .accessibilityLabel(model.isFavorite(quote) ? "Убрать из избранного" : "В избранное")
+                            .sensoryFeedback(.impact(weight: .light), trigger: heartTick)
                         }
-                        .buttonStyle(PressableControlStyle())
-                        .padding(.top, chromeInset)
-                        .padding(.trailing, chromeInset)
-                        .accessibilityLabel(model.isFavorite(quote) ? "Убрать из избранного" : "В избранное")
-                        .sensoryFeedback(.impact(weight: .light), trigger: heartTick)
+                    }
+                    Spacer(minLength: 0)
+                    HStack {
+                        if let quote = model.selectedQuote {
+                            Button {
+                                presentReport(quote)
+                            } label: {
+                                ReportMark()
+                            }
+                            .buttonStyle(PressableControlStyle())
+                            .accessibilityLabel("Пожаловаться")
+                        }
+                        Spacer(minLength: 0)
                     }
                 }
-                .overlay(alignment: .bottomLeading) {
-                    if let quote = model.selectedQuote {
-                        Button {
-                            presentReport(quote)
-                        } label: {
-                            ReportMark()
-                        }
-                        .buttonStyle(PressableControlStyle())
-                        .padding(.leading, chromeInset)
-                        .padding(.bottom, chromeInset)
-                        .accessibilityLabel("Пожаловаться")
-                    }
-                }
+                .padding(chromeInset)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             bottomBar
         }
