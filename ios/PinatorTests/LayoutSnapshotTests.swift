@@ -35,13 +35,26 @@ final class LayoutSnapshotTests: XCTestCase {
     private func snapshot(
         _ screen: (name: String, width: CGFloat, height: CGFloat, scale: CGFloat),
         dark: Bool,
-        offline: Bool
+        offline: Bool,
+        selectedDate: String? = nil
     ) throws -> UIImage {
         let model = makeModel(offline: offline)
+        if let selectedDate { model.selectedDate = selectedDate }
+        return render(
+            MainScreen().environment(model),
+            screen: (screen.name, screen.width, screen.height, screen.scale),
+            dark: dark
+        )
+    }
+
+    @MainActor
+    private func render<Content: View>(
+        _ content: Content,
+        screen: (name: String, width: CGFloat, height: CGFloat, scale: CGFloat),
+        dark: Bool
+    ) -> UIImage {
         let hosting = UIHostingController(
-            rootView: MainScreen()
-                .environment(model)
-                .environment(\.displayScale, screen.scale)
+            rootView: content.environment(\.displayScale, screen.scale)
         )
         hosting.overrideUserInterfaceStyle = dark ? .dark : .light
         let hasIsland = screen.height > 800
@@ -85,6 +98,44 @@ final class LayoutSnapshotTests: XCTestCase {
                 attachment.name = name
                 attachment.lifetime = .keepAlways
                 add(attachment)
+            }
+        }
+    }
+
+    @MainActor
+    private func save(_ image: UIImage, name: String) throws {
+        if let directory = ProcessInfo.processInfo.environment["PINATOR_SNAPSHOT_DIR"] {
+            try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
+            if let data = image.pngData() {
+                try data.write(to: URL(fileURLWithPath: directory).appendingPathComponent(name))
+            }
+        }
+        let attachment = XCTAttachment(image: image)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// Страница «завтра» (за последней цитатой), страница «раньше» и настройки
+    /// с блоком «О приложении» на iPhone 17 и 16 Pro Max.
+    @MainActor
+    func testTomorrowPageAndSettings() throws {
+        let wanted = ["iPhone-17", "iPhone-16-Pro-Max"]
+        for screen in pinatorScreens where wanted.contains(screen.name) {
+            for dark in [false, true] {
+                let theme = dark ? "dark" : "light"
+                let tomorrow = try snapshot(screen, dark: dark, offline: true, selectedDate: AppModel.afterTag)
+                XCTAssertEqual(tomorrow.size, CGSize(width: screen.width, height: screen.height))
+                try save(tomorrow, name: "\(screen.name)-\(theme)-tomorrow.png")
+
+                let before = try snapshot(screen, dark: dark, offline: false, selectedDate: AppModel.beforeTag)
+                try save(before, name: "\(screen.name)-\(theme)-before.png")
+
+                // Настройки: окно высотой в три экрана, чтобы «О приложении» поместилось целиком.
+                let model = makeModel(offline: false)
+                let tall = (name: screen.name, width: screen.width, height: screen.height * 2.2, scale: CGFloat(2))
+                let settings = render(SettingsSheet().environment(model), screen: tall, dark: dark)
+                try save(settings, name: "\(screen.name)-\(theme)-settings.png")
             }
         }
     }

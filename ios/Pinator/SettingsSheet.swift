@@ -71,8 +71,11 @@ struct SettingsSheet: View {
                 }
 
                 Section {
+                    Text("Идея: Сергей Шеремет, 2011")
+                    Text("Реализация: Сергей Жогаль, Михаил Жогаль, Grok Bot, 2026")
                     Text("Одна одобренная цитата в день. Свои тексты попадают к другим людям только после проверки владельцем. Прошлые дни листаются влево.")
-                    LabeledContent("Версия", value: versionText)
+                    LabeledContent("Версия", value: versionShort)
+                    LabeledContent("Сборка", value: buildNumber)
                     LabeledContent("В памяти", value: "\(model.quotes.count)")
                     Button("Обновить цитаты") { Task { await model.refresh() } }
                 } header: {
@@ -94,10 +97,12 @@ struct SettingsSheet: View {
         }
     }
 
-    private var versionText: String {
-        let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
-        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
-        return "\(short) (\(build))"
+    private var versionShort: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+    }
+
+    private var buildNumber: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
     }
 
     private func saveURL() {

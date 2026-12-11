@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Observation
 import UserNotifications
 
@@ -12,6 +13,12 @@ private enum Prefs {
 @MainActor
 @Observable
 final class AppModel {
+    /// Служебные страницы по краям листалки: за последней цитатой («завтра») и
+    /// перед первой. Показывают ту же подложку, чтобы за краем не было пустого поля.
+    static let beforeTag = "__before"
+    static let afterTag = "__after"
+    static func isEdgeTag(_ tag: String) -> Bool { tag == beforeTag || tag == afterTag }
+
     var quotes: [Quote] = []
     var days: [DayAssignment] = []
     var favorites: [Quote] = []
@@ -81,6 +88,19 @@ final class AppModel {
     func removeFavorite(id: Int) {
         favorites.removeAll { $0.id == id }
         QuoteCache.saveFavorites(favorites)
+    }
+
+    /// Если листалка остановилась на служебной странице за краем, через
+    /// мгновение возвращает её к ближайшей настоящей цитате.
+    func settleFromEdge() async {
+        let tag = selectedDate
+        guard Self.isEdgeTag(tag) else { return }
+        try? await Task.sleep(nanoseconds: 450_000_000)
+        guard selectedDate == tag else { return }
+        let target = tag == Self.afterTag ? days.last?.date : days.first?.date
+        if let target {
+            withAnimation(.easeInOut(duration: 0.3)) { selectedDate = target }
+        }
     }
 
     func open(date: String) {
@@ -226,6 +246,7 @@ final class AppModel {
     }
 
     private func alignSelection() {
+        if Self.isEdgeTag(selectedDate) { return }
         if let pendingDate, days.contains(where: { $0.date == pendingDate }) {
             selectedDate = pendingDate
             return

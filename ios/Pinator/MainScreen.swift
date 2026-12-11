@@ -32,9 +32,9 @@ struct MainScreen: View {
     var body: some View {
         @Bindable var model = model
         ZStack {
-            if model.days.isEmpty {
-                MosaicBackground()
-            }
+            // Запасная подложка под листалкой: при любом выходе за край
+            // вместо чёрного/белого поля виден тот же узор.
+            MosaicBackground()
 
             // Один полноэкранный слой: каждая страница рисует свою подложку на весь
             // экран (под верхней панелью, баннером, нижней панелью и вырезом),
@@ -65,6 +65,10 @@ struct MainScreen: View {
             GeometryReader { proxy in
                 Color.clear.preference(key: SafeInsetsKey.self, value: proxy.safeAreaInsets)
             }
+        }
+        .onChange(of: model.selectedDate) { _, tag in
+            guard AppModel.isEdgeTag(tag) else { return }
+            Task { await self.model.settleFromEdge() }
         }
         .onPreferenceChange(TopChromeHeightKey.self) { topChromeHeight = $0 }
         .onPreferenceChange(SafeInsetsKey.self) { safeInsets = $0 }
@@ -151,6 +155,15 @@ struct MainScreen: View {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
                 topBar
+                    .background {
+                        // Отдельная сплошная панель от самого верха экрана:
+                        // чёрная в тёмной теме, белая в светлой.
+                        Color(uiColor: .systemBackground)
+                            .ignoresSafeArea(edges: .top)
+                    }
+                    .overlay(alignment: .bottom) {
+                        Rectangle().fill(Color.primary.opacity(0.16)).frame(height: 0.5)
+                    }
                 statusStrip
             }
             .background {
@@ -226,6 +239,8 @@ struct MainScreen: View {
             .ignoresSafeArea()
         } else {
             TabView(selection: selection) {
+                EdgePage(message: "Раньше цитат нет", topInset: topInset, bottomInset: bottomInset)
+                    .tag(AppModel.beforeTag)
                 ForEach(Array(model.days.enumerated()), id: \.element.id) { index, day in
                     QuotePage(
                         day: day,
@@ -236,6 +251,8 @@ struct MainScreen: View {
                     )
                     .tag(day.date)
                 }
+                EdgePage(message: "Цитата на завтра появится завтра", topInset: topInset, bottomInset: bottomInset)
+                    .tag(AppModel.afterTag)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             .ignoresSafeArea()
@@ -293,6 +310,27 @@ struct MainScreen: View {
         .overlay(alignment: .top) {
             Rectangle().fill(Color.primary.opacity(0.16)).frame(height: 0.5)
         }
+    }
+}
+
+/// Страница за краем листалки («завтра» справа, «раньше» слева): та же подложка,
+/// что и у цитат, и короткая подпись. Через секунду листалка сама возвращается.
+struct EdgePage: View {
+    var message: String
+    var topInset: CGFloat
+    var bottomInset: CGFloat
+
+    var body: some View {
+        Text(message)
+            .font(.system(size: 15))
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 28)
+            .padding(.top, topInset)
+            .padding(.bottom, bottomInset)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .ignoresSafeArea()
+            .background { MosaicBackground() }
     }
 }
 
