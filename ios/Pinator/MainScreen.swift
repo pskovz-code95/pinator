@@ -5,10 +5,10 @@ private let roundButtonSide: CGFloat = 44
 private let chromeInset: CGFloat = 16
 private let bottomBarHeight: CGFloat = 56
 
-private struct TopChromeHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 60
+private struct StatusStripHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
+        value = max(value, nextValue())
     }
 }
 
@@ -33,8 +33,8 @@ struct MainScreen: View {
     @State private var showSettings = false
     @State private var heartTick = 0
     @State private var reportQuote: Quote?
-    @State private var topChromeHeight: CGFloat = 60
     @State private var topBarHeight: CGFloat = 60
+    @State private var statusStripHeight: CGFloat = 0
     @State private var safeInsets = EdgeInsets()
     @State private var showServerSettings = false
     @State private var logoTaps: [Date] = []
@@ -51,7 +51,7 @@ struct MainScreen: View {
             // поэтому фон листается вместе с цитатой.
             pagerLayer(
                 selection: $model.selectedDate,
-                topInset: safeInsets.top + topChromeHeight,
+                topInset: safeInsets.top + topBarHeight + statusStripHeight,
                 bottomInset: safeInsets.bottom + bottomBarHeight
             )
 
@@ -80,8 +80,8 @@ struct MainScreen: View {
             guard AppModel.isEdgeTag(tag) else { return }
             Task { await self.model.settleFromEdge() }
         }
-        .onPreferenceChange(TopChromeHeightKey.self) { topChromeHeight = $0 }
         .onPreferenceChange(TopBarHeightKey.self) { topBarHeight = $0 }
+        .onPreferenceChange(StatusStripHeightKey.self) { statusStripHeight = $0 }
         .onPreferenceChange(SafeInsetsKey.self) { safeInsets = $0 }
         .task { await model.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
@@ -182,36 +182,40 @@ struct MainScreen: View {
 
     private var chromeLayer: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 0) {
-                topBar
-                    .background {
-                        // Отдельная сплошная панель от самого верха экрана:
-                        // чёрная в тёмной теме, белая в светлой.
-                        Color(uiColor: .systemBackground)
-                            .ignoresSafeArea(edges: .top)
-                            .background {
-                                GeometryReader { proxy in
-                                    Color.clear.preference(key: TopBarHeightKey.self, value: proxy.size.height)
-                                }
-                            }
+            topBar
+                .background {
+                    // Высота самой панели, без зоны выреза.
+                    GeometryReader { proxy in
+                        Color.clear.preference(key: TopBarHeightKey.self, value: proxy.size.height)
                     }
-                    .overlay(alignment: .bottom) {
-                        Rectangle().fill(Color.primary.opacity(0.16)).frame(height: 0.5)
-                    }
-                statusStrip
-            }
-            .background {
-                GeometryReader { proxy in
-                    Color.clear.preference(key: TopChromeHeightKey.self, value: proxy.size.height)
                 }
-            }
+                .background {
+                    // Отдельная сплошная панель от самого верха экрана:
+                    // чёрная в тёмной теме, белая в светлой.
+                    Color(uiColor: .systemBackground)
+                        .ignoresSafeArea(edges: .top)
+                }
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Color.primary.opacity(0.16)).frame(height: 0.5)
+                }
 
-            // Кнопка «избранное» закреплена сразу под верхней панелью и не
-            // опускается, когда под панелью появляется строка «Нет сети».
-            // Место между кнопками прозрачно для касаний, листание работает.
-            ZStack(alignment: .topTrailing) {
+            // Область между панелями. Строка «Нет сети» лежит в ней поверх,
+            // а не в общем столбике, поэтому не сдвигает кнопки: «избранное»
+            // всегда стоит на chromeInset ниже верхней панели.
+            ZStack {
                 Color.clear
                     .allowsHitTesting(false)
+
+                statusStrip
+                    // Справа оставляем место под кнопку «избранное».
+                    .padding(.trailing, roundButtonSide + chromeInset)
+                    .background {
+                        GeometryReader { proxy in
+                            Color.clear.preference(key: StatusStripHeightKey.self, value: proxy.size.height)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+
                 if let quote = model.selectedQuote, !AppModel.isEdgeTag(model.selectedDate) {
                     Button {
                         model.toggleFavorite(quote)
@@ -224,17 +228,8 @@ struct MainScreen: View {
                     .sensoryFeedback(.impact(weight: .light), trigger: heartTick)
                     .padding(.top, chromeInset)
                     .padding(.trailing, chromeInset)
-                    // Поднимаем на высоту строки состояния, чтобы кнопка всегда
-                    // стояла на одном месте под верхней панелью.
-                    .offset(y: topBarHeight - topChromeHeight)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
 
-            ZStack(alignment: .bottomLeading) {
-                Color.clear
-                    .allowsHitTesting(false)
-                if let quote = model.selectedQuote, !AppModel.isEdgeTag(model.selectedDate) {
                     Button {
                         presentReport(quote)
                     } label: {
@@ -244,9 +239,10 @@ struct MainScreen: View {
                     .accessibilityLabel("Пожаловаться")
                     .padding(.leading, chromeInset)
                     .padding(.bottom, chromeInset)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             bottomBar
         }

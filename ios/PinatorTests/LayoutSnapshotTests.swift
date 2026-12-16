@@ -160,4 +160,60 @@ final class LayoutSnapshotTests: XCTestCase {
             }
         }
     }
+
+    /// RGBA-пиксели прямоугольника `rect` (в точках) снимка.
+    private func pixels(of image: UIImage, in rect: CGRect) -> [UInt8] {
+        let scale = image.scale
+        let px = CGRect(x: rect.minX * scale, y: rect.minY * scale,
+                        width: rect.width * scale, height: rect.height * scale).integral
+        guard let cg = image.cgImage?.cropping(to: px) else { return [] }
+        let width = cg.width, height = cg.height
+        var data = [UInt8](repeating: 0, count: width * height * 4)
+        let space = CGColorSpaceCreateDeviceRGB()
+        data.withUnsafeMutableBytes { buffer in
+            if let ctx = CGContext(data: buffer.baseAddress, width: width, height: height,
+                                   bitsPerComponent: 8, bytesPerRow: width * 4, space: space,
+                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+                ctx.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+            }
+        }
+        return data
+    }
+
+    /// v0.1.10: кнопка «в избранное» стоит на том же месте со строкой
+    /// «Нет сети» и без неё. Сравниваем правую колонку экрана, где лежат
+    /// кнопки «написать» и «в избранное»: она должна совпасть попиксельно.
+    @MainActor
+    func testFavoriteButtonDoesNotMoveWithOfflineBanner() throws {
+        let wanted = ["iPhone-SE-3", "iPhone-17", "iPhone-16-Pro-Max"]
+        for screen in pinatorScreens where wanted.contains(screen.name) {
+            for dark in [false, true] {
+                let offline = try snapshot(screen, dark: dark, offline: true)
+                setenv("PINATOR_SNAPSHOT_ONLINE", "1", 1)
+                let online = try snapshot(screen, dark: dark, offline: false)
+                unsetenv("PINATOR_SNAPSHOT_ONLINE")
+
+                let column = CGRect(x: screen.width - 64, y: 0, width: 52, height: (screen.height * 0.40).rounded(.down))
+                let a = pixels(of: offline, in: column)
+                let b = pixels(of: online, in: column)
+                XCTAssertEqual(a.count, b.count)
+                XCTAssertFalse(a.isEmpty)
+                var differing = 0
+                var i = 0
+                while i + 3 < min(a.count, b.count) {
+                    let d = max(abs(Int(a[i]) - Int(b[i])), abs(Int(a[i + 1]) - Int(b[i + 1])), abs(Int(a[i + 2]) - Int(b[i + 2])))
+                    if d > 24 { differing += 1 }
+                    i += 4
+                }
+                let total = max(1, a.count / 4)
+                XCTAssertLessThan(
+                    Double(differing) / Double(total), 0.002,
+                    "\(screen.name) \(dark ? "dark" : "light"): кнопка «в избранное» сдвигается со строкой «Нет сети» (\(differing) из \(total) пикселей)"
+                )
+                let theme = dark ? "dark" : "light"
+                try save(offline, name: "\(screen.name)-\(theme)-heartcheck-offline.png")
+                try save(online, name: "\(screen.name)-\(theme)-heartcheck-online.png")
+            }
+        }
+    }
 }
