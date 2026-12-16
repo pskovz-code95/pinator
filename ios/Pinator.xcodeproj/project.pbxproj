@@ -51,6 +51,7 @@
 			fileRef = A25874CD2326A335C79E35C8 /* QuoteFormatting.swift */;
 		};
 
+		A7B8C9D0E1F2031425360718 /* ServerSettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8C9D0E1F203142536071829 /* ServerSettingsSheet.swift */; };
 		37DC2ADBE9F81667371D6634 /* SettingsSheet.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = 5DF3BBF6455EE99D01B6735A /* SettingsSheet.swift */;
@@ -176,6 +177,7 @@
 			sourceTree = "<group>";
 		};
 
+		B8C9D0E1F203142536071829 /* ServerSettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerSettingsSheet.swift; sourceTree = "<group>"; };
 		5DF3BBF6455EE99D01B6735A /* SettingsSheet.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -289,6 +291,7 @@
 				3D88638D4788A6A5781FA39E /* QuoteAPI.swift in Sources */,
 				DC57B1BAFFB9D50FF24E70AA /* QuoteCache.swift in Sources */,
 				BA70E360FF2DAC2FD1FE3AC7 /* QuoteFormatting.swift in Sources */,
+				A7B8C9D0E1F2031425360718 /* ServerSettingsSheet.swift in Sources */,
 				37DC2ADBE9F81667371D6634 /* SettingsSheet.swift in Sources */,
 				515CA9E12B4C46EE86035E82 /* SupportScreen.swift in Sources */,
 				9BB7D6515B80ECA37B4E0212 /* SubmitSheet.swift in Sources */,
@@ -348,6 +351,7 @@
 				084BAC62B17A12D8D6AA69F8 /* QuoteAPI.swift */,
 				5055FD81C96C3BF3B41A5B28 /* QuoteCache.swift */,
 				A25874CD2326A335C79E35C8 /* QuoteFormatting.swift */,
+				B8C9D0E1F203142536071829 /* ServerSettingsSheet.swift */,
 				5DF3BBF6455EE99D01B6735A /* SettingsSheet.swift */,
 				90AB479DEB195227F7906364 /* SupportScreen.swift */,
 				5708473A6D84D02338A9654C /* SubmitSheet.swift */,
@@ -469,7 +473,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Pinator/Info.plist;
@@ -477,7 +481,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.8;
+				MARKETING_VERSION = 0.1.9;
 				PRODUCT_NAME = Pinator;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -497,7 +501,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Pinator/Info.plist;
@@ -505,7 +509,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.8;
+				MARKETING_VERSION = 0.1.9;
 				PRODUCT_NAME = Pinator;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -523,7 +527,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -531,7 +535,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.8;
+				MARKETING_VERSION = 0.1.9;
 				PRODUCT_BUNDLE_IDENTIFIER = ru.pskovz.pinator.tests;
 				PRODUCT_NAME = PinatorTests;
 				SDKROOT = iphoneos;
@@ -548,7 +552,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -556,7 +560,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.8;
+				MARKETING_VERSION = 0.1.9;
 				PRODUCT_BUNDLE_IDENTIFIER = ru.pskovz.pinator.tests;
 				PRODUCT_NAME = PinatorTests;
 				SDKROOT = iphoneos;

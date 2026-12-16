@@ -19,6 +19,10 @@ final class AppModel {
     static let afterTag = "__after"
     static func isEdgeTag(_ tag: String) -> Bool { tag == beforeTag || tag == afterTag }
 
+    /// Сервер по умолчанию, пункт «По умолчанию» в скрытом меню.
+    static let defaultServerURL = "https://pinator.zhogal.ru"
+    static let defaultServerHost = "pinator.zhogal.ru"
+
     var quotes: [Quote] = []
     var days: [DayAssignment] = []
     var favorites: [Quote] = []
@@ -111,6 +115,8 @@ final class AppModel {
     }
 
     func refresh() async {
+        // Только для снимков экрана в тестах: показать вид «сеть есть».
+        if ProcessInfo.processInfo.environment["PINATOR_SNAPSHOT_ONLINE"] == "1" { return }
         guard !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
@@ -158,6 +164,19 @@ final class AppModel {
                 support = .bundled
             }
         }
+    }
+
+    var isDefaultServer: Bool {
+        serverURL == Self.defaultServerURL
+    }
+
+    /// Возвращает сервер к pinator.zhogal.ru. Сохранённый адрес стирается,
+    /// дальше приложение снова берёт адрес, зашитый в сборку.
+    @discardableResult
+    func useDefaultServer() -> Bool {
+        serverURL = Self.defaultServerURL
+        defaults.removeObject(forKey: Prefs.serverURL)
+        return true
     }
 
     func updateServerURL(_ raw: String) -> String? {

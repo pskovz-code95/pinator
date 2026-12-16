@@ -12,6 +12,13 @@ private struct TopChromeHeightKey: PreferenceKey {
     }
 }
 
+private struct TopBarHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 60
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
 private struct SafeInsetsKey: PreferenceKey {
     static var defaultValue = EdgeInsets()
     static func reduce(value: inout EdgeInsets, nextValue: () -> EdgeInsets) {
@@ -27,7 +34,10 @@ struct MainScreen: View {
     @State private var heartTick = 0
     @State private var reportQuote: Quote?
     @State private var topChromeHeight: CGFloat = 60
+    @State private var topBarHeight: CGFloat = 60
     @State private var safeInsets = EdgeInsets()
+    @State private var showServerSettings = false
+    @State private var logoTaps: [Date] = []
 
     var body: some View {
         @Bindable var model = model
@@ -71,6 +81,7 @@ struct MainScreen: View {
             Task { await self.model.settleFromEdge() }
         }
         .onPreferenceChange(TopChromeHeightKey.self) { topChromeHeight = $0 }
+        .onPreferenceChange(TopBarHeightKey.self) { topBarHeight = $0 }
         .onPreferenceChange(SafeInsetsKey.self) { safeInsets = $0 }
         .task { await model.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
@@ -84,6 +95,21 @@ struct MainScreen: View {
         .sheet(isPresented: $showSubmit) { SubmitSheet() }
         .sheet(isPresented: $showFavorites) { FavoritesSheet() }
         .sheet(isPresented: $showSettings) { SettingsSheet() }
+        .sheet(isPresented: $showServerSettings) { ServerSettingsSheet() }
+    }
+
+    /// Скрытое меню сервера: 10 нажатий на надпись «Пинатор» подряд,
+    /// пауза между нажатиями не больше 0,6 с.
+    private func registerLogoTap() {
+        let now = Date()
+        if let last = logoTaps.last, now.timeIntervalSince(last) > 0.6 {
+            logoTaps = []
+        }
+        logoTaps.append(now)
+        if logoTaps.count >= 10 {
+            logoTaps = []
+            showServerSettings = true
+        }
     }
 
     private func presentReport(_ quote: Quote) {
@@ -106,6 +132,9 @@ struct MainScreen: View {
         HStack(alignment: .center, spacing: 12) {
             Text("Пинатор")
                 .font(.system(size: 20, weight: .bold))
+                .contentShape(Rectangle())
+                .onTapGesture { registerLogoTap() }
+                .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             Button {
                 showSubmit = true
@@ -132,9 +161,9 @@ struct MainScreen: View {
                 .padding(.vertical, 8)
         } else if model.showsPlaceholderWarning {
             Button {
-                showSettings = true
+                showServerSettings = true
             } label: {
-                Text("Укажите адрес своего сервера в настройках")
+                Text("Адрес сервера не задан")
                     .font(.footnote)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
@@ -160,6 +189,11 @@ struct MainScreen: View {
                         // чёрная в тёмной теме, белая в светлой.
                         Color(uiColor: .systemBackground)
                             .ignoresSafeArea(edges: .top)
+                            .background {
+                                GeometryReader { proxy in
+                                    Color.clear.preference(key: TopBarHeightKey.self, value: proxy.size.height)
+                                }
+                            }
                     }
                     .overlay(alignment: .bottom) {
                         Rectangle().fill(Color.primary.opacity(0.16)).frame(height: 0.5)
@@ -172,44 +206,47 @@ struct MainScreen: View {
                 }
             }
 
-            // Кнопки «избранное» и «пожаловаться» не листаются вместе со страницей
-            // и действуют на цитату, которая сейчас на экране. Пустое место между
-            // ними прозрачно для касаний, поэтому листание страниц работает.
-            ZStack {
+            // Кнопка «избранное» закреплена сразу под верхней панелью и не
+            // опускается, когда под панелью появляется строка «Нет сети».
+            // Место между кнопками прозрачно для касаний, листание работает.
+            ZStack(alignment: .topTrailing) {
                 Color.clear
                     .allowsHitTesting(false)
-                VStack(spacing: 0) {
-                    HStack {
-                        Spacer(minLength: 0)
-                        if let quote = model.selectedQuote {
-                            Button {
-                                model.toggleFavorite(quote)
-                                heartTick += 1
-                            } label: {
-                                HeartMark(filled: model.isFavorite(quote))
-                            }
-                            .buttonStyle(PressableControlStyle())
-                            .accessibilityLabel(model.isFavorite(quote) ? "Убрать из избранного" : "В избранное")
-                            .sensoryFeedback(.impact(weight: .light), trigger: heartTick)
-                        }
+                if let quote = model.selectedQuote, !AppModel.isEdgeTag(model.selectedDate) {
+                    Button {
+                        model.toggleFavorite(quote)
+                        heartTick += 1
+                    } label: {
+                        HeartMark(filled: model.isFavorite(quote))
                     }
-                    Spacer(minLength: 0)
-                    HStack {
-                        if let quote = model.selectedQuote {
-                            Button {
-                                presentReport(quote)
-                            } label: {
-                                ReportMark()
-                            }
-                            .buttonStyle(PressableControlStyle())
-                            .accessibilityLabel("Пожаловаться")
-                        }
-                        Spacer(minLength: 0)
-                    }
+                    .buttonStyle(PressableControlStyle())
+                    .accessibilityLabel(model.isFavorite(quote) ? "Убрать из избранного" : "В избранное")
+                    .sensoryFeedback(.impact(weight: .light), trigger: heartTick)
+                    .padding(.top, chromeInset)
+                    .padding(.trailing, chromeInset)
+                    // Поднимаем на высоту строки состояния, чтобы кнопка всегда
+                    // стояла на одном месте под верхней панелью.
+                    .offset(y: topBarHeight - topChromeHeight)
                 }
-                .padding(chromeInset)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+
+            ZStack(alignment: .bottomLeading) {
+                Color.clear
+                    .allowsHitTesting(false)
+                if let quote = model.selectedQuote, !AppModel.isEdgeTag(model.selectedDate) {
+                    Button {
+                        presentReport(quote)
+                    } label: {
+                        ReportMark()
+                    }
+                    .buttonStyle(PressableControlStyle())
+                    .accessibilityLabel("Пожаловаться")
+                    .padding(.leading, chromeInset)
+                    .padding(.bottom, chromeInset)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
 
             bottomBar
         }
@@ -507,7 +544,7 @@ private struct CircleGlyph: View {
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.system(size: 18, weight: .medium))
+            .font(.system(size: 20, weight: .medium))
             .foregroundStyle(.primary)
             .offset(opticalOffset)
             .modifier(RoundControlChrome(
@@ -516,11 +553,9 @@ private struct CircleGlyph: View {
             ))
     }
 
-    // square.and.pencil sits low-left in its bounding box because the pencil
-    // occupies the top-right; a small shift centers the square optically.
-    private var opticalOffset: CGSize {
-        systemName == "square.and.pencil" ? CGSize(width: 1.5, height: -1.5) : .zero
-    }
+    // Раньше сдвиг (1.5, −1.5) уводил значок square.and.pencil вправо и вверх
+    // от центра круга. Без сдвига сам квадрат стоит по центру.
+    private var opticalOffset: CGSize { .zero }
 }
 
 private struct BarIcon: View {
@@ -528,7 +563,7 @@ private struct BarIcon: View {
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.system(size: 20, weight: .medium))
+            .font(.system(size: 22, weight: .medium))
             .symbolRenderingMode(.monochrome)
             .frame(width: roundButtonSide, height: roundButtonSide)
             .contentShape(Circle())

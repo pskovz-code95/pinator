@@ -139,4 +139,25 @@ final class LayoutSnapshotTests: XCTestCase {
             }
         }
     }
+
+    /// v0.1.9: главный экран без строки «Нет сети» (чтобы сравнить положение
+    /// кнопки «в избранное») и скрытое меню сервера с пунктом «По умолчанию».
+    @MainActor
+    func testOnlineScreenAndServerMenu() throws {
+        let wanted = ["iPhone-17", "iPhone-16-Pro-Max"]
+        for screen in pinatorScreens where wanted.contains(screen.name) {
+            for dark in [false, true] {
+                let theme = dark ? "dark" : "light"
+                setenv("PINATOR_SNAPSHOT_ONLINE", "1", 1)
+                let online = try snapshot(screen, dark: dark, offline: false)
+                unsetenv("PINATOR_SNAPSHOT_ONLINE")
+                XCTAssertEqual(online.size, CGSize(width: screen.width, height: screen.height))
+                try save(online, name: "\(screen.name)-\(theme)-online.png")
+
+                let model = makeModel(offline: false)
+                let server = render(ServerSettingsSheet().environment(model), screen: screen, dark: dark)
+                try save(server, name: "\(screen.name)-\(theme)-server.png")
+            }
+        }
+    }
 }

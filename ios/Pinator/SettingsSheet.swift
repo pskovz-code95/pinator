@@ -4,8 +4,6 @@ import UIKit
 struct SettingsSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var draftURL = ""
-    @State private var urlError = ""
 
     var body: some View {
         @Bindable var model = model
@@ -43,31 +41,8 @@ struct SettingsSheet: View {
                             }
                         }
                     }
-                    Text("Напоминание ставит сам телефон. Отдельная рассылка и платный аккаунт Apple для этого не нужны.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 } header: {
                     Text("Уведомление")
-                }
-
-                Section {
-                    TextField("https://сервер", text: $draftURL)
-                        .textInputAutocapitalization(.never)
-                        .keyboardType(.URL)
-                        .autocorrectionDisabled()
-                    Button("Сохранить адрес") { saveURL() }
-                    if !urlError.isEmpty {
-                        Text(urlError)
-                            .font(.footnote)
-                            .foregroundStyle(.red)
-                    }
-                    Text("Сейчас: \(model.serverURL.isEmpty ? "не задан" : model.serverURL)")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                } header: {
-                    Text("Сервер")
-                } footer: {
-                    Text("Адрес можно сменить здесь, без новой сборки приложения.")
                 }
 
                 Section {
@@ -92,7 +67,6 @@ struct SettingsSheet: View {
         }
         .tint(.primary)
         .onAppear {
-            draftURL = model.serverURL
             Task { await model.refreshNotificationAccess() }
         }
     }
@@ -103,15 +77,5 @@ struct SettingsSheet: View {
 
     private var buildNumber: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
-    }
-
-    private func saveURL() {
-        if let message = model.updateServerURL(draftURL) {
-            urlError = message
-            return
-        }
-        urlError = ""
-        draftURL = model.serverURL
-        Task { await model.refresh() }
     }
 }
