@@ -75,10 +75,44 @@ struct MosaicBackground: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
 
+    /// Номер страницы в листалке. nil — подложка не в листалке (рисуется от
+    /// своего левого края). Для страницы узор сдвигается так, будто все страницы
+    /// листалки — одна длинная лента: страница i начинается с x = i × ширина.
+    var pageIndex: Int? = nil
+
     var body: some View {
-        Image(uiImage: MosaicPattern.tile(scale: displayScale, dark: colorScheme == .dark))
-            .resizable(resizingMode: .tile)
-            .interpolation(.none)
-            .ignoresSafeArea()
+        GeometryReader { proxy in
+            let side = MosaicPattern.tileSide
+            let phase = MosaicPattern.phase(
+                pageIndex: pageIndex ?? 0,
+                pageWidth: proxy.size.width,
+                scale: displayScale
+            )
+            Image(uiImage: MosaicPattern.tile(scale: displayScale, dark: colorScheme == .dark))
+                .resizable(resizingMode: .tile)
+                .interpolation(.none)
+                .frame(width: proxy.size.width + side, height: proxy.size.height)
+                .offset(x: -phase)
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .leading)
+                .clipped()
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+extension MosaicPattern {
+    /// Сдвиг узора (в pt, 0 ..< tileSide) для страницы с номером `pageIndex`
+    /// шириной `pageWidth`: (pageIndex × pageWidth) по модулю плитки.
+    /// Ширина экрана (375, 393, 402, 430, 440 pt…) не кратна плитке 56 pt,
+    /// без сдвига на стыке страниц был бы шов. Сдвиг округлён до целого
+    /// физического пикселя при масштабе `scale`, чтобы не было волосяной линии.
+    static func phase(pageIndex: Int, pageWidth: CGFloat, scale: CGFloat) -> CGFloat {
+        let scale = max(1, scale.rounded())
+        let pixelWidth = (pageWidth * scale).rounded()
+        let tilePixels = tileSide * scale
+        let raw = (CGFloat(pageIndex) * pixelWidth).truncatingRemainder(dividingBy: tilePixels)
+        let pixels = raw < 0 ? raw + tilePixels : raw
+        return pixels / scale
     }
 }

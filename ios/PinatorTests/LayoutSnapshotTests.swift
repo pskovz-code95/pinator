@@ -237,14 +237,15 @@ final class LayoutSnapshotTests: XCTestCase {
         return nil
     }
 
-    /// v0.1.11: узор подложки не должен «рваться» на стыке двух страниц.
-    /// Снимаем кадр посреди листания (листалка сдвинута на 45 % ширины к
-    /// предыдущей цитате) и сверяем центры клеток в полосе между панелями
-    /// с узором, отсчитанным от левого верхнего угла ЭКРАНА. Если бы каждая
-    /// страница рисовала свой узор, на сдвинутой странице клетки разошлись бы.
+    /// v0.1.11: узор листается вместе со страницами, но не «рвётся» на их стыке.
+    /// Снимаем кадр посреди листания (листалка сдвинута примерно на 45 % ширины
+    /// к предыдущей цитате, на целое число pt) и сверяем центры клеток в полосе
+    /// между панелями с узором в координатах всей ленты страниц
+    /// (x ленты = сдвиг листалки + x на экране). На стыке страниц шов дал бы
+    /// расхождение клеток на одной из двух страниц.
     @MainActor
     func testPatternHasNoSeamMidSwipe() throws {
-        let wanted = ["iPhone-SE-3", "iPhone-16", "iPhone-17", "iPhone-Air", "iPhone-16-Pro-Max"]
+        let wanted = ["iPhone-SE-3", "iPhone-16", "iPhone-17", "iPhone-16-Plus", "iPhone-16-Pro-Max"]
         setenv("PINATOR_SNAPSHOT_ONLINE", "1", 1)
         defer { unsetenv("PINATOR_SNAPSHOT_ONLINE") }
         for screen in pinatorScreens where wanted.contains(screen.name) {
@@ -252,6 +253,7 @@ final class LayoutSnapshotTests: XCTestCase {
                 let theme = dark ? "dark" : "light"
                 let model = makeModel(offline: false)
                 var moved = false
+                var contentX: CGFloat = 0
                 let image = render(
                     MainScreen().environment(model),
                     screen: (screen.name, screen.width, screen.height, screen.scale),
@@ -259,9 +261,10 @@ final class LayoutSnapshotTests: XCTestCase {
                     prepare: { root in
                         guard let scroll = self.pagingScrollView(in: root) else { return }
                         let start = scroll.contentOffset
-                        let target = CGPoint(x: max(0, start.x - scroll.bounds.width * 0.45), y: start.y)
+                        let target = CGPoint(x: max(0, start.x - (scroll.bounds.width * 0.45).rounded()), y: start.y)
                         scroll.setContentOffset(target, animated: false)
                         moved = abs(scroll.contentOffset.x - start.x) > 10
+                        contentX = scroll.contentOffset.x + scroll.adjustedContentInset.left
                     }
                 )
                 XCTAssertTrue(moved, "\(screen.name) \(theme): листалку не удалось сдвинуть")
@@ -285,20 +288,24 @@ final class LayoutSnapshotTests: XCTestCase {
                 // справа не заходим в колонку кнопок.
                 let firstRow = Int((screen.height * 0.27 / cell).rounded(.up))
                 let lastRow = Int((screen.height * 0.36 / cell).rounded(.down))
-                let lastColumn = Int(((screen.width - 72) / cell).rounded(.down)) - 1
                 var checked = 0, bad = 0
                 var firstBad = ""
+                // Клетки ленты, центры которых видны на экране левее колонки кнопок.
+                let firstBand = Int((contentX / cell).rounded(.down))
+                let lastBand = Int(((contentX + screen.width - 72) / cell).rounded(.down))
                 for row in firstRow ... lastRow {
-                    for column in 0 ... lastColumn {
-                        let x = Int((CGFloat(column) * cell + cell / 2) * scale)
+                    for band in firstBand ... lastBand {
+                        let screenX = CGFloat(band) * cell + cell / 2 - contentX
+                        guard screenX >= 1, screenX <= screen.width - 72 else { continue }
+                        let x = Int(screenX * scale)
                         let y = Int((CGFloat(row) * cell + cell / 2) * scale)
                         let i = (y * width + x) * 4
                         let got = CGFloat(data[i]) / 255
-                        let expected = MosaicPattern.shade(row: row, column: column, dark: dark)
+                        let expected = MosaicPattern.shade(row: row, column: band, dark: dark)
                         checked += 1
                         if abs(got - expected) > 3.0 / 255 {
                             bad += 1
-                            if firstBad.isEmpty { firstBad = "row=\(row) col=\(column) got=\(got) expected=\(expected)" }
+                            if firstBad.isEmpty { firstBad = "row=\(row) band=\(band) x=\(screenX) got=\(got) expected=\(expected)" }
                         }
                     }
                 }

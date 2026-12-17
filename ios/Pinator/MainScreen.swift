@@ -42,23 +42,23 @@ struct MainScreen: View {
     var body: some View {
         @Bindable var model = model
         ZStack {
-            // Единственная подложка: один слой узора на весь экран, неподвижный,
-            // от верхнего левого угла экрана. Страницы листалки прозрачные и
-            // своего узора не рисуют. Раньше узор был у каждой страницы, и при
-            // листании плитка соседней страницы начиналась от её собственного
-            // края: ширина экрана не кратна плитке 56 pt, поэтому на стыке
-            // страниц был виден вертикальный шов (v0.1.11).
+            // Запасная подложка под листалкой: при любом выходе за край
+            // вместо чёрного/белого поля виден тот же узор.
             MosaicBackground()
 
-            // Полноэкранная листалка поверх подложки, без собственного фона.
+            // Один полноэкранный слой: каждая страница рисует свою подложку на весь
+            // экран, поэтому узор листается вместе с цитатой. Узор каждой страницы
+            // сдвинут на (номер страницы × ширина) по модулю плитки, так что все
+            // страницы вместе — одна непрерывная лента узора без шва на стыке
+            // при любой ширине экрана (v0.1.11).
             pagerLayer(
                 selection: $model.selectedDate,
                 topInset: safeInsets.top + topBarHeight + statusStripHeight,
                 bottomInset: safeInsets.bottom + bottomBarHeight
             )
 
-            // Верхняя панель, баннер, кнопки и нижняя панель лежат поверх страниц;
-            // сквозь нижнюю панель видна неподвижная подложка.
+            // Верхняя панель, баннер, кнопки и нижняя панель лежат поверх страниц
+            // без собственного фона: сквозь них видна листающаяся подложка.
             chromeLayer
 
             if let quote = reportQuote {
@@ -274,7 +274,7 @@ struct MainScreen: View {
             .ignoresSafeArea()
         } else {
             TabView(selection: selection) {
-                EdgePage(message: "Раньше цитат нет", topInset: topInset, bottomInset: bottomInset)
+                EdgePage(message: "Раньше цитат нет", pageIndex: 0, topInset: topInset, bottomInset: bottomInset)
                     .tag(AppModel.beforeTag)
                 ForEach(Array(model.days.enumerated()), id: \.element.id) { index, day in
                     QuotePage(
@@ -286,7 +286,12 @@ struct MainScreen: View {
                     )
                     .tag(day.date)
                 }
-                EdgePage(message: "Цитата на завтра появится завтра", topInset: topInset, bottomInset: bottomInset)
+                EdgePage(
+                    message: "Цитата на завтра появится завтра",
+                    pageIndex: model.days.count + 1,
+                    topInset: topInset,
+                    bottomInset: bottomInset
+                )
                     .tag(AppModel.afterTag)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
@@ -330,7 +335,7 @@ struct MainScreen: View {
         .foregroundStyle(.primary)
         .background {
             // Стекло/материал без собственной заливки: сквозь панель видна
-            // общая неподвижная подложка.
+            // подложка страницы, которая листается вместе с цитатой.
             if #available(iOS 26, *) {
                 Rectangle()
                     .fill(.clear)
@@ -348,10 +353,12 @@ struct MainScreen: View {
     }
 }
 
-/// Страница за краем листалки («завтра» справа, «раньше» слева): прозрачная,
-/// под ней общий неподвижный узор, и короткая подпись. Через секунду листалка сама возвращается.
+/// Страница за краем листалки («завтра» справа, «раньше» слева): та же подложка,
+/// что и у цитат, и короткая подпись. Через секунду листалка сама возвращается.
 struct EdgePage: View {
     var message: String
+    /// Номер страницы в листалке (0 — «раньше»): от него зависит сдвиг узора.
+    var pageIndex: Int
     var topInset: CGFloat
     var bottomInset: CGFloat
 
@@ -365,7 +372,7 @@ struct EdgePage: View {
             .padding(.bottom, bottomInset)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .ignoresSafeArea()
-            .contentShape(Rectangle())
+            .background { MosaicBackground(pageIndex: pageIndex) }
     }
 }
 
@@ -418,6 +425,8 @@ private struct QuotePage: View {
             .scrollIndicators(.hidden)
         }
         .ignoresSafeArea()
+        // Страница цитаты стоит в листалке под номером index + 1 (0 — «раньше»).
+        .background { MosaicBackground(pageIndex: index + 1) }
     }
 
     private var caption: String {

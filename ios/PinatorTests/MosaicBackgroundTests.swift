@@ -88,6 +88,62 @@ final class MosaicBackgroundTests: XCTestCase {
         }
     }
 
+    /// v0.1.11: страницы листалки вместе — одна непрерывная лента узора.
+    /// Страница i рисует узор так, как он выглядел бы на x = i × ширина
+    /// общей ленты, при любой ширине экрана (375, 393, 402, 430, 440 pt).
+    /// Сверяем КАЖДЫЙ пиксель страниц 1–3 с узором в координатах ленты.
+    @MainActor
+    func testPagesFormOneContinuousPatternOnAllWidths() throws {
+        for screen in pinatorScreens {
+            for dark in [false, true] {
+                let size = CGSize(width: screen.width, height: 120)
+                let cell = Int(MosaicPattern.cell * screen.scale)
+                let pagePixels = Int((screen.width * screen.scale).rounded())
+                for page in 1 ... 3 {
+                    let view = MosaicBackground(pageIndex: page)
+                        .frame(width: size.width, height: size.height)
+                        .environment(\.colorScheme, dark ? .dark : .light)
+                        .environment(\.displayScale, screen.scale)
+                    let renderer = ImageRenderer(content: view)
+                    renderer.scale = screen.scale
+                    let image = try XCTUnwrap(renderer.uiImage, "\(screen.name): no image")
+                    let pixels = try Self.rgbaPixels(of: image)
+                    var mismatches = 0
+                    var firstBad = ""
+                    for y in 0 ..< pixels.height {
+                        let row = y / cell
+                        for x in 0 ..< pixels.width {
+                            let column = (page * pagePixels + x) / cell
+                            let expected = MosaicPattern.shade(row: row, column: column, dark: dark)
+                            let got = CGFloat(pixels.data[(y * pixels.width + x) * 4]) / 255
+                            if abs(got - expected) > 2.5 / 255 {
+                                mismatches += 1
+                                if firstBad.isEmpty { firstBad = "x=\(x) y=\(y) got=\(got) expected=\(expected)" }
+                            }
+                        }
+                    }
+                    XCTAssertEqual(
+                        mismatches, 0,
+                        "\(screen.name) \(dark ? "dark" : "light") page \(page): \(mismatches) px differ, first \(firstBad)"
+                    )
+                }
+            }
+        }
+    }
+
+    func testPhaseIsWholePixels() {
+        for scale: CGFloat in [2, 3] {
+            for width: CGFloat in [375, 390, 393, 402, 420, 430, 440] {
+                for page in 0 ..< 20 {
+                    let phase = MosaicPattern.phase(pageIndex: page, pageWidth: width, scale: scale)
+                    XCTAssertGreaterThanOrEqual(phase, 0)
+                    XCTAssertLessThan(phase, MosaicPattern.tileSide)
+                    XCTAssertEqual((phase * scale).rounded(), phase * scale)
+                }
+            }
+        }
+    }
+
     private static func rgbaPixels(of image: UIImage) throws -> (data: [UInt8], width: Int, height: Int) {
         let cg = try XCTUnwrap(image.cgImage)
         let width = cg.width
