@@ -51,7 +51,8 @@ final class LayoutSnapshotTests: XCTestCase {
     private func render<Content: View>(
         _ content: Content,
         screen: (name: String, width: CGFloat, height: CGFloat, scale: CGFloat),
-        dark: Bool
+        dark: Bool,
+        prepare: ((UIView) -> Void)? = nil
     ) -> UIImage {
         let hosting = UIHostingController(
             rootView: content.environment(\.displayScale, screen.scale)
@@ -69,6 +70,12 @@ final class LayoutSnapshotTests: XCTestCase {
         hosting.view.layoutIfNeeded()
         RunLoop.main.run(until: Date().addingTimeInterval(0.6))
         hosting.view.layoutIfNeeded()
+        if let prepare {
+            prepare(hosting.view)
+            hosting.view.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+            hosting.view.layoutIfNeeded()
+        }
 
         let format = UIGraphicsImageRendererFormat()
         format.scale = screen.scale
@@ -213,6 +220,93 @@ final class LayoutSnapshotTests: XCTestCase {
                 let theme = dark ? "dark" : "light"
                 try save(offline, name: "\(screen.name)-\(theme)-heartcheck-offline.png")
                 try save(online, name: "\(screen.name)-\(theme)-heartcheck-online.png")
+            }
+        }
+    }
+
+    /// Горизонтальная листалка страниц (UIScrollView с постраничной прокруткой).
+    @MainActor
+    private func pagingScrollView(in view: UIView) -> UIScrollView? {
+        if let scroll = view as? UIScrollView, scroll.isPagingEnabled,
+           scroll.contentSize.width > scroll.bounds.width + 1 {
+            return scroll
+        }
+        for sub in view.subviews {
+            if let found = pagingScrollView(in: sub) { return found }
+        }
+        return nil
+    }
+
+    /// v0.1.11: узор подложки не должен «рваться» на стыке двух страниц.
+    /// Снимаем кадр посреди листания (листалка сдвинута на 45 % ширины к
+    /// предыдущей цитате) и сверяем центры клеток в полосе между панелями
+    /// с узором, отсчитанным от левого верхнего угла ЭКРАНА. Если бы каждая
+    /// страница рисовала свой узор, на сдвинутой странице клетки разошлись бы.
+    @MainActor
+    func testPatternHasNoSeamMidSwipe() throws {
+        let wanted = ["iPhone-SE-3", "iPhone-16", "iPhone-17", "iPhone-Air", "iPhone-16-Pro-Max"]
+        setenv("PINATOR_SNAPSHOT_ONLINE", "1", 1)
+        defer { unsetenv("PINATOR_SNAPSHOT_ONLINE") }
+        for screen in pinatorScreens where wanted.contains(screen.name) {
+            for dark in [false, true] {
+                let theme = dark ? "dark" : "light"
+                let model = makeModel(offline: false)
+                var moved = false
+                let image = render(
+                    MainScreen().environment(model),
+                    screen: (screen.name, screen.width, screen.height, screen.scale),
+                    dark: dark,
+                    prepare: { root in
+                        guard let scroll = self.pagingScrollView(in: root) else { return }
+                        let start = scroll.contentOffset
+                        let target = CGPoint(x: max(0, start.x - scroll.bounds.width * 0.45), y: start.y)
+                        scroll.setContentOffset(target, animated: false)
+                        moved = abs(scroll.contentOffset.x - start.x) > 10
+                    }
+                )
+                XCTAssertTrue(moved, "\(screen.name) \(theme): листалку не удалось сдвинуть")
+                try save(image, name: "\(screen.name)-\(theme)-midswipe.png")
+
+                guard let cg = image.cgImage else { XCTFail("no cgImage"); continue }
+                let width = cg.width, height = cg.height
+                var data = [UInt8](repeating: 0, count: width * height * 4)
+                let space = CGColorSpace(name: CGColorSpace.sRGB)!
+                data.withUnsafeMutableBytes { buffer in
+                    if let ctx = CGContext(data: buffer.baseAddress, width: width, height: height,
+                                           bitsPerComponent: 8, bytesPerRow: width * 4, space: space,
+                                           bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+                        ctx.interpolationQuality = .none
+                        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+                    }
+                }
+                let scale = screen.scale
+                let cell = MosaicPattern.cell
+                // Полоса между верхней панелью с кнопкой «избранное» и подписью цитаты;
+                // справа не заходим в колонку кнопок.
+                let firstRow = Int((screen.height * 0.27 / cell).rounded(.up))
+                let lastRow = Int((screen.height * 0.36 / cell).rounded(.down))
+                let lastColumn = Int(((screen.width - 72) / cell).rounded(.down)) - 1
+                var checked = 0, bad = 0
+                var firstBad = ""
+                for row in firstRow ... lastRow {
+                    for column in 0 ... lastColumn {
+                        let x = Int((CGFloat(column) * cell + cell / 2) * scale)
+                        let y = Int((CGFloat(row) * cell + cell / 2) * scale)
+                        let i = (y * width + x) * 4
+                        let got = CGFloat(data[i]) / 255
+                        let expected = MosaicPattern.shade(row: row, column: column, dark: dark)
+                        checked += 1
+                        if abs(got - expected) > 3.0 / 255 {
+                            bad += 1
+                            if firstBad.isEmpty { firstBad = "row=\(row) col=\(column) got=\(got) expected=\(expected)" }
+                        }
+                    }
+                }
+                XCTAssertGreaterThan(checked, 100)
+                XCTAssertLessThanOrEqual(
+                    Double(bad) / Double(max(1, checked)), 0.01,
+                    "\(screen.name) \(theme): шов узора посреди листания, \(bad) из \(checked) клеток не совпали, первая \(firstBad)"
+                )
             }
         }
     }
