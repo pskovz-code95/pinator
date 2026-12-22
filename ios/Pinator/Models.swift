@@ -13,6 +13,15 @@ struct DayAssignment: Codable, Identifiable, Equatable {
     var id: String { date }
 }
 
+/// Локальное расписание цитат на устройстве: случайное распределение
+/// серверных цитат по дням + локальные цитаты пользователя (с отрицательными id).
+struct DeviceSchedule: Codable, Equatable {
+    var assignments: [String: Int] = [:]
+    var deck: [Int] = []
+    var localQuotes: [String: Quote] = [:]
+    var nextLocalID: Int = -1
+}
+
 struct SyncPayload: Codable, Equatable {
     var date: String
     var quotes: [Quote]

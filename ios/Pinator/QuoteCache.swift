@@ -55,6 +55,22 @@ enum QuoteCache {
         try? data.write(to: url, options: .atomic)
     }
 
+    static func loadSchedule() -> DeviceSchedule? {
+        guard let url = try? fileURL("device_schedule.json"),
+              let data = try? Data(contentsOf: url) else {
+            return nil
+        }
+        return try? JSONDecoder().decode(DeviceSchedule.self, from: data)
+    }
+
+    static func saveSchedule(_ schedule: DeviceSchedule) {
+        guard let url = try? fileURL("device_schedule.json"),
+              let data = try? JSONEncoder().encode(schedule) else {
+            return
+        }
+        try? data.write(to: url, options: .atomic)
+    }
+
     private static func fileURL(_ name: String) throws -> URL {
         let base = try FileManager.default.url(
             for: .applicationSupportDirectory,

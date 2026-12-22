@@ -38,6 +38,7 @@ struct MainScreen: View {
     @State private var safeInsets = EdgeInsets()
     @State private var showServerSettings = false
     @State private var logoTaps: [Date] = []
+    @AppStorage("topBarLiquidGlass") private var topBarLiquidGlass = false
 
     var body: some View {
         @Bindable var model = model
@@ -192,10 +193,23 @@ struct MainScreen: View {
                     }
                 }
                 .background {
-                    // Отдельная сплошная панель от самого верха экрана:
-                    // чёрная в тёмной теме, белая в светлой.
-                    Color(uiColor: .systemBackground)
-                        .ignoresSafeArea(edges: .top)
+                    if topBarLiquidGlass {
+                        if #available(iOS 26, *) {
+                            Rectangle()
+                                .fill(.clear)
+                                .glassEffect(.regular, in: Rectangle())
+                                .ignoresSafeArea(edges: .top)
+                        } else {
+                            Rectangle()
+                                .fill(.ultraThinMaterial)
+                                .ignoresSafeArea(edges: .top)
+                        }
+                    } else {
+                        // Отдельная сплошная панель от самого верха экрана:
+                        // чёрная в тёмной теме, белая в светлой.
+                        Color(uiColor: .systemBackground)
+                            .ignoresSafeArea(edges: .top)
+                    }
                 }
                 .overlay(alignment: .bottom) {
                     Rectangle().fill(Color.primary.opacity(0.16)).frame(height: 0.5)
@@ -232,16 +246,18 @@ struct MainScreen: View {
                     .padding(.trailing, chromeInset)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
 
-                    Button {
-                        presentReport(quote)
-                    } label: {
-                        ReportMark()
+                    if quote.id > 0 {
+                        Button {
+                            presentReport(quote)
+                        } label: {
+                            ReportMark()
+                        }
+                        .buttonStyle(PressableControlStyle())
+                        .accessibilityLabel("Пожаловаться")
+                        .padding(.leading, chromeInset)
+                        .padding(.bottom, chromeInset)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                     }
-                    .buttonStyle(PressableControlStyle())
-                    .accessibilityLabel("Пожаловаться")
-                    .padding(.leading, chromeInset)
-                    .padding(.bottom, chromeInset)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -571,6 +587,9 @@ private struct BarIcon: View {
         Image(systemName: systemName)
             .font(.system(size: 22, weight: .medium))
             .symbolRenderingMode(.monochrome)
+            // У square.and.arrow.up стрелка выходит вверх, поэтому базовый глиф
+            // сидит чуть ниже геометрического центра круга; сдвиг на −1 pt выравнивает его.
+            .offset(y: systemName == "square.and.arrow.up" ? -1 : 0)
             .frame(width: roundButtonSide, height: roundButtonSide)
             .contentShape(Circle())
             .modifier(BarIconChrome())

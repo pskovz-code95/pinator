@@ -317,4 +317,34 @@ final class LayoutSnapshotTests: XCTestCase {
             }
         }
     }
+
+    /// v0.1.12: снимки экрана «Отправить пинатор» (серые кнопки с видимым текстом,
+    /// переключатель Публично/Локально) и верхней панели с жидким стеклом.
+    @MainActor
+    func testSubmitSheetAndLiquidGlassTopBar() throws {
+        let wanted = ["iPhone-17"]
+        setenv("PINATOR_SNAPSHOT_ONLINE", "1", 1)
+        defer {
+            unsetenv("PINATOR_SNAPSHOT_ONLINE")
+            UserDefaults.standard.removeObject(forKey: "topBarLiquidGlass")
+        }
+        for screen in pinatorScreens where wanted.contains(screen.name) {
+            for dark in [false, true] {
+                let theme = dark ? "dark" : "light"
+                let model = makeModel(offline: false)
+
+                let submit = render(
+                    SubmitSheet().environment(model),
+                    screen: (screen.name, screen.width, screen.height, screen.scale),
+                    dark: dark
+                )
+                try save(submit, name: "\(screen.name)-\(theme)-submit.png")
+
+                UserDefaults.standard.set(true, forKey: "topBarLiquidGlass")
+                let glass = try snapshot(screen, dark: dark, offline: false)
+                UserDefaults.standard.set(false, forKey: "topBarLiquidGlass")
+                try save(glass, name: "\(screen.name)-\(theme)-topglass.png")
+            }
+        }
+    }
 }

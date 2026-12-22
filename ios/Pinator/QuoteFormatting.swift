@@ -48,6 +48,15 @@ enum QuoteFormatting {
         return formatter.string(from: date)
     }
 
+    static func fullDateTitle(for day: String) -> String {
+        guard let date = utcDate(from: day) else { return day }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ru_RU")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "d MMMM yyyy"
+        return formatter.string(from: date)
+    }
+
     static func shareText(text: String, author: String?) -> String {
         let name = author?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if name.isEmpty {
@@ -105,5 +114,95 @@ enum QuoteFormatting {
         components.month = month
         components.day = dayNumber
         return utcCalendar.date(from: components)
+    }
+}
+
+/// Случайное распределение загруженных цитат по дням на устройстве
+/// с учётом локальных цитат пользователя (локальная цитата всегда имеет
+/// приоритет на выбранную дату и не перезаписывается с сервера).
+enum QuoteScheduler {
+    static func resolveDays(
+        serverDates: [String],
+        quotes: [Quote],
+        schedule: inout DeviceSchedule,
+        today: String,
+        shuffle: ([Int]) -> [Int] = { $0.shuffled() }
+    ) -> [DayAssignment] {
+        let quoteByID = Dictionary(uniqueKeysWithValues: quotes.map { ($0.id, $0) })
+        let validIDs = Set(quoteByID.keys)
+
+        // Убираем из колоды удалённые с сервера цитаты и подмешиваем новые.
+        schedule.deck.removeAll { !validIDs.contains($0) }
+        let knownIDs = Set(schedule.deck).union(schedule.assignments.values)
+        let newIDs = quotes.map(\.id).filter { !knownIDs.contains($0) }
+        if !newIDs.isEmpty {
+            schedule.deck = shuffle(schedule.deck + newIDs)
+        }
+
+        var dateSet = Set(serverDates.filter { $0 <= today })
+        for localDate in schedule.localQuotes.keys where localDate <= today {
+            dateSet.insert(localDate)
+        }
+        if !quotes.isEmpty {
+            dateSet.insert(today)
+        }
+
+        var result: [DayAssignment] = []
+        for date in dateSet.sorted() {
+            if let local = schedule.localQuotes[date] {
+                // На эту дату закреплена локальная цитата — серверную не назначаем.
+                schedule.assignments.removeValue(forKey: date)
+                result.append(DayAssignment(date: date, quote: local))
+                continue
+            }
+            if let existingID = schedule.assignments[date], let quote = quoteByID[existingID] {
+                result.append(DayAssignment(date: date, quote: quote))
+                continue
+            }
+            if let pickedID = drawQuoteID(quotes: quotes, schedule: &schedule, shuffle: shuffle),
+               let quote = quoteByID[pickedID] {
+                schedule.assignments[date] = pickedID
+                result.append(DayAssignment(date: date, quote: quote))
+            }
+        }
+        return result
+    }
+
+    static func quoteForDay(
+        _ day: String,
+        quotes: [Quote],
+        schedule: inout DeviceSchedule,
+        shuffle: ([Int]) -> [Int] = { $0.shuffled() }
+    ) -> Quote? {
+        if let local = schedule.localQuotes[day] {
+            return local
+        }
+        let quoteByID = Dictionary(uniqueKeysWithValues: quotes.map { ($0.id, $0) })
+        if let existingID = schedule.assignments[day], let quote = quoteByID[existingID] {
+            return quote
+        }
+        guard let pickedID = drawQuoteID(quotes: quotes, schedule: &schedule, shuffle: shuffle),
+              let quote = quoteByID[pickedID] else {
+            return nil
+        }
+        schedule.assignments[day] = pickedID
+        return quote
+    }
+
+    private static func drawQuoteID(
+        quotes: [Quote],
+        schedule: inout DeviceSchedule,
+        shuffle: ([Int]) -> [Int]
+    ) -> Int? {
+        guard !quotes.isEmpty else { return nil }
+        let validIDs = Set(quotes.map(\.id))
+        schedule.deck.removeAll { !validIDs.contains($0) }
+        if schedule.deck.isEmpty {
+            let used = Set(schedule.assignments.values)
+            let unused = quotes.map(\.id).filter { !used.contains($0) }
+            schedule.deck = shuffle(unused.isEmpty ? quotes.map(\.id) : unused)
+        }
+        guard !schedule.deck.isEmpty else { return nil }
+        return schedule.deck.removeFirst()
     }
 }

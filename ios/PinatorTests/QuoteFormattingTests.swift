@@ -65,4 +65,62 @@ final class QuoteFormattingTests: XCTestCase {
         XCTAssertTrue(QuoteFormatting.isPlaceholderServer("https://pinator.example.com"))
         XCTAssertFalse(QuoteFormatting.isPlaceholderServer("https://quotes.example.org"))
     }
+
+    func testSchedulerRandomlyDistributesAndStaysStable() {
+        let quotes = (1 ... 5).map { Quote(id: $0, text: "Цитата \($0)", author: nil) }
+        var schedule = DeviceSchedule()
+        let dates = ["2026-12-20", "2026-12-21", "2026-12-22"]
+        let days1 = QuoteScheduler.resolveDays(
+            serverDates: dates,
+            quotes: quotes,
+            schedule: &schedule,
+            today: "2026-12-22",
+            shuffle: { $0.reversed() }
+        )
+        XCTAssertEqual(days1.map(\.date), dates)
+        XCTAssertEqual(days1.map(\.quote.id), [5, 4, 3])
+
+        // Повторное обновление не меняет уже назначенные даты.
+        let days2 = QuoteScheduler.resolveDays(
+            serverDates: dates,
+            quotes: quotes,
+            schedule: &schedule,
+            today: "2026-12-22",
+            shuffle: { $0 }
+        )
+        XCTAssertEqual(days2.map(\.quote.id), [5, 4, 3])
+    }
+
+    func testLocalQuoteOverridesServerQuote() {
+        let quotes = [
+            Quote(id: 1, text: "Серверная 1", author: nil),
+            Quote(id: 2, text: "Серверная 2", author: nil),
+        ]
+        var schedule = DeviceSchedule()
+        schedule.localQuotes["2026-12-22"] = Quote(id: -1, text: "Моя локальная", author: "Я")
+        schedule.localQuotes["2026-12-25"] = Quote(id: -2, text: "Будущая локальная", author: nil)
+
+        let days = QuoteScheduler.resolveDays(
+            serverDates: ["2026-12-21", "2026-12-22"],
+            quotes: quotes,
+            schedule: &schedule,
+            today: "2026-12-22",
+            shuffle: { $0 }
+        )
+        XCTAssertEqual(days.map(\.date), ["2026-12-21", "2026-12-22"])
+        XCTAssertEqual(days.last?.quote.id, -1)
+        XCTAssertEqual(days.last?.quote.text, "Моя локальная")
+        XCTAssertNil(schedule.assignments["2026-12-22"])
+
+        // Для будущей даты с локальной цитатой уведомление тоже берёт локальную.
+        let future = QuoteScheduler.quoteForDay("2026-12-25", quotes: quotes, schedule: &schedule, shuffle: { $0 })
+        XCTAssertEqual(future?.id, -2)
+        XCTAssertEqual(future?.text, "Будущая локальная")
+    }
+
+    @MainActor
+    func testEdgeSettleDelayIncreasedByQuarter() {
+        XCTAssertEqual(AppModel.edgeSettleDelayNanoseconds, 562_500_000)
+        XCTAssertEqual(AppModel.edgeSettleAnimationDuration, 0.375, accuracy: 0.0001)
+    }
 }

@@ -19,6 +19,11 @@ final class AppModel {
     static let afterTag = "__after"
     static func isEdgeTag(_ tag: String) -> Bool { tag == beforeTag || tag == afterTag }
 
+    /// Время показа крайних экранов «раньше цитат нет» / «завтра» до автопролистывания
+    /// обратно к ближайшей цитате (увеличено в 1.25 раза: 0.45 → 0.5625 с, анимация 0.3 → 0.375 с).
+    static let edgeSettleDelayNanoseconds: UInt64 = 562_500_000
+    static let edgeSettleAnimationDuration: TimeInterval = 0.375
+
     /// Сервер по умолчанию, пункт «По умолчанию» в скрытом меню.
     static let defaultServerURL = "https://pinator.zhogal.ru"
     static let defaultServerHost = "pinator.zhogal.ru"
@@ -40,6 +45,8 @@ final class AppModel {
     var support: SupportInfo = .bundled
 
     private var pendingDate: String?
+    private var schedule = DeviceSchedule()
+    private var serverDates: [String] = []
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -56,9 +63,24 @@ final class AppModel {
         }
         favorites = QuoteCache.loadFavorites()
         support = QuoteCache.loadSupport() ?? .bundled
+        schedule = QuoteCache.loadSchedule() ?? DeviceSchedule()
         if let cache = QuoteCache.load() {
             quotes = cache.quotes
-            days = cache.assignments.sorted { $0.date < $1.date }
+            serverDates = cache.assignments.map(\.date)
+            days = QuoteScheduler.resolveDays(
+                serverDates: serverDates,
+                quotes: quotes,
+                schedule: &schedule,
+                today: today
+            )
+            QuoteCache.saveSchedule(schedule)
+        } else if !schedule.localQuotes.isEmpty {
+            days = QuoteScheduler.resolveDays(
+                serverDates: [],
+                quotes: [],
+                schedule: &schedule,
+                today: today
+            )
         }
         alignSelection()
     }
@@ -99,11 +121,11 @@ final class AppModel {
     func settleFromEdge() async {
         let tag = selectedDate
         guard Self.isEdgeTag(tag) else { return }
-        try? await Task.sleep(nanoseconds: 450_000_000)
+        try? await Task.sleep(nanoseconds: Self.edgeSettleDelayNanoseconds)
         guard selectedDate == tag else { return }
         let target = tag == Self.afterTag ? days.last?.date : days.first?.date
         if let target {
-            withAnimation(.easeInOut(duration: 0.3)) { selectedDate = target }
+            withAnimation(.easeInOut(duration: Self.edgeSettleAnimationDuration)) { selectedDate = target }
         }
     }
 
@@ -130,7 +152,14 @@ final class AppModel {
         do {
             let payload = try await QuoteAPI(baseURL: serverURL).sync(date: today)
             quotes = payload.quotes
-            days = payload.assignments.sorted { $0.date < $1.date }
+            serverDates = payload.assignments.map(\.date)
+            days = QuoteScheduler.resolveDays(
+                serverDates: serverDates,
+                quotes: quotes,
+                schedule: &schedule,
+                today: today
+            )
+            QuoteCache.saveSchedule(schedule)
             QuoteCache.save(CacheFile(quotes: quotes, assignments: days))
             loadError = nil
             isOffline = false
@@ -239,6 +268,43 @@ final class AppModel {
         )
     }
 
+    /// Сохраняет цитату только на этом устройстве на выбранную дату (YYYY-MM-DD).
+    /// На сервер не отправляется; на эту дату цитата с сервера не подставляется.
+    func saveLocalQuote(text: String, author: String, date: String) {
+        let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedText.isEmpty else { return }
+        let trimmedAuthor = author.trimmingCharacters(in: .whitespacesAndNewlines)
+        let id: Int
+        if let existing = schedule.localQuotes[date] {
+            id = existing.id
+        } else {
+            id = schedule.nextLocalID
+            schedule.nextLocalID -= 1
+        }
+        let quote = Quote(
+            id: id,
+            text: trimmedText,
+            author: trimmedAuthor.isEmpty ? nil : trimmedAuthor
+        )
+        schedule.localQuotes[date] = quote
+        schedule.assignments.removeValue(forKey: date)
+        today = QuoteFormatting.localDayString()
+        days = QuoteScheduler.resolveDays(
+            serverDates: serverDates,
+            quotes: quotes,
+            schedule: &schedule,
+            today: today
+        )
+        QuoteCache.saveSchedule(schedule)
+        QuoteCache.save(CacheFile(quotes: quotes, assignments: days))
+        if date <= today {
+            selectedDate = date
+        } else {
+            alignSelection()
+        }
+        Task { await rescheduleNotifications() }
+    }
+
     func report(quote: Quote, reason: String) async {
         guard !showsPlaceholderWarning else {
             showBanner("Сначала укажите адрес сервера в настройках.")
@@ -329,13 +395,11 @@ final class AppModel {
     }
 
     private func quoteForNotification(on day: String) -> Quote? {
-        if let assigned = days.first(where: { $0.date == day }) {
-            return assigned.quote
+        let before = schedule
+        let quote = QuoteScheduler.quoteForDay(day, quotes: quotes, schedule: &schedule)
+        if schedule != before {
+            QuoteCache.saveSchedule(schedule)
         }
-        let ids = quotes.map(\.id).sorted()
-        guard !ids.isEmpty else { return nil }
-        let index = QuoteFormatting.rotationIndex(for: day, count: ids.count)
-        let quoteID = ids[index]
-        return quotes.first { $0.id == quoteID }
+        return quote
     }
 }
