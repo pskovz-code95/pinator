@@ -32,6 +32,19 @@ enum QuoteFormatting {
         return String(format: "%04d-%02d-%02d", year, month, dayNumber)
     }
 
+    /// Все календарные дни (YYYY-MM-DD) от start до end включительно.
+    static func dayRange(from start: String, through end: String, maxDays: Int = 400) -> [String] {
+        guard start <= end else { return [] }
+        var result: [String] = []
+        var current = start
+        while current <= end && result.count < maxDays {
+            result.append(current)
+            guard let next = addDays(current, 1) else { break }
+            current = next
+        }
+        return result
+    }
+
     static func localDayString(now: Date = Date(), calendar: Calendar = .current) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: now)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
@@ -117,15 +130,58 @@ enum QuoteFormatting {
     }
 }
 
+/// Поиск по избранному: по тексту цитаты и по автору,
+/// без учёта регистра, диакритики и с заменой ё → е.
+enum FavoritesSearch {
+    static func normalize(_ raw: String) -> String {
+        raw
+            .replacingOccurrences(of: "ё", with: "е")
+            .replacingOccurrences(of: "Ё", with: "е")
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "ru_RU"))
+            .lowercased()
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    static func filter(_ quotes: [Quote], query: String) -> [Quote] {
+        let needle = normalize(query)
+        guard !needle.isEmpty else { return quotes }
+        return quotes.filter { quote in
+            if normalize(quote.text).contains(needle) { return true }
+            if let author = quote.author, normalize(author).contains(needle) { return true }
+            return false
+        }
+    }
+}
+
 /// Случайное распределение загруженных цитат по дням на устройстве
-/// с учётом локальных цитат пользователя (локальная цитата всегда имеет
-/// приоритет на выбранную дату и не перезаписывается с сервера).
+/// с учётом даты первого запуска и локальных цитат пользователя
+/// (локальная цитата всегда имеет приоритет на выбранную дату и не перезаписывается с сервера).
 enum QuoteScheduler {
+    /// Определяет стартовую дату ленты для устройства:
+    /// 1) если уже сохранена в UserDefaults — берём её;
+    /// 2) при обновлении с прошлых версий — самый ранний день ≤ today из DeviceSchedule;
+    /// 3) для нового устройства — сегодняшний день.
+    static func resolveFirstLaunchDay(
+        stored: String?,
+        schedule: DeviceSchedule,
+        today: String
+    ) -> String {
+        if let stored, !stored.isEmpty {
+            return stored
+        }
+        let existingDates = Array(schedule.assignments.keys) + Array(schedule.localQuotes.keys)
+        if let earliest = existingDates.filter({ $0 <= today }).min() {
+            return earliest
+        }
+        return today
+    }
+
     static func resolveDays(
         serverDates: [String],
         quotes: [Quote],
         schedule: inout DeviceSchedule,
         today: String,
+        firstLaunchDay: String? = nil,
         shuffle: ([Int]) -> [Int] = { $0.shuffled() }
     ) -> [DayAssignment] {
         let quoteByID = Dictionary(uniqueKeysWithValues: quotes.map { ($0.id, $0) })
@@ -139,12 +195,29 @@ enum QuoteScheduler {
             schedule.deck = shuffle(schedule.deck + newIDs)
         }
 
-        var dateSet = Set(serverDates.filter { $0 <= today })
+        let startDay = firstLaunchDay ?? serverDates.filter({ $0 <= today }).min() ?? today
+        let earliestLocal = schedule.localQuotes.keys.filter { $0 <= today }.min()
+
+        var dateSet = Set<String>()
+        if !quotes.isEmpty {
+            // Защита от слишком далёких дат в DatePicker (например, 1990 год):
+            // непрерывную ленту расширяем назад не глубже года от today,
+            // но саму локальную цитату всегда включаем.
+            let minContinuous = QuoteFormatting.addDays(today, -365) ?? startDay
+            var effectiveStart = startDay
+            if let earliestLocal, earliestLocal < effectiveStart {
+                effectiveStart = max(earliestLocal, minContinuous)
+            }
+            for day in QuoteFormatting.dayRange(from: effectiveStart, through: today) {
+                dateSet.insert(day)
+            }
+            for date in serverDates where date >= effectiveStart && date <= today {
+                dateSet.insert(date)
+            }
+            dateSet.insert(today)
+        }
         for localDate in schedule.localQuotes.keys where localDate <= today {
             dateSet.insert(localDate)
-        }
-        if !quotes.isEmpty {
-            dateSet.insert(today)
         }
 
         var result: [DayAssignment] = []

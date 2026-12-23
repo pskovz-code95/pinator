@@ -347,4 +347,29 @@ final class LayoutSnapshotTests: XCTestCase {
             }
         }
     }
+
+    /// v0.1.13: снимки экрана «Избранное» с открытым поиском в светлой и тёмной темах.
+    @MainActor
+    func testFavoritesSearchSnapshots() throws {
+        let wanted = ["iPhone-17"]
+        for screen in pinatorScreens where wanted.contains(screen.name) {
+            for dark in [false, true] {
+                let theme = dark ? "dark" : "light"
+                let model = makeModel(offline: false)
+                model.favorites = [
+                    Quote(id: 1, text: "Поспешишь — людей насмешишь.", author: "Русская пословица"),
+                    Quote(id: 2, text: "Краткость — сестра таланта.", author: "Антон Чехов"),
+                    Quote(id: 3, text: "Всё проходит, пройдёт и это.", author: "Соломон"),
+                ]
+                let view = FavoritesSheet(initialSearching: true, initialQuery: "чехов")
+                    .environment(model)
+                let image = render(
+                    view,
+                    screen: (screen.name, screen.width, screen.height, screen.scale),
+                    dark: dark
+                )
+                try save(image, name: "\(screen.name)-\(theme)-favorites-search.png")
+            }
+        }
+    }
 }

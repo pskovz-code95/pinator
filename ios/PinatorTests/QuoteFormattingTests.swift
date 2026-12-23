@@ -123,4 +123,85 @@ final class QuoteFormattingTests: XCTestCase {
         XCTAssertEqual(AppModel.edgeSettleDelayNanoseconds, 562_500_000)
         XCTAssertEqual(AppModel.edgeSettleAnimationDuration, 0.375, accuracy: 0.0001)
     }
+
+    func testFavoritesSearchNormalizesCaseDiacriticsAndYo() {
+        XCTAssertEqual(FavoritesSearch.normalize("  Ёжик и Ёлка  "), "ежик и елка")
+        XCTAssertEqual(FavoritesSearch.normalize("Café"), "cafe")
+
+        let quotes = [
+            Quote(id: 1, text: "Всё проходит, пройдёт и это.", author: "Соломон"),
+            Quote(id: 2, text: "Краткость — сестра таланта.", author: "Антон Чехов"),
+            Quote(id: 3, text: "Елка зимой зелёная.", author: nil),
+        ]
+
+        // Поиск по тексту с ё/е и разным регистром
+        XCTAssertEqual(FavoritesSearch.filter(quotes, query: "пройдет").map(\.id), [1])
+        XCTAssertEqual(FavoritesSearch.filter(quotes, query: "ВСЕ").map(\.id), [1])
+        XCTAssertEqual(FavoritesSearch.filter(quotes, query: "ёлка").map(\.id), [3])
+
+        // Поиск по автору
+        XCTAssertEqual(FavoritesSearch.filter(quotes, query: "чехов").map(\.id), [2])
+        XCTAssertEqual(FavoritesSearch.filter(quotes, query: "СОЛОМОН").map(\.id), [1])
+
+        // Пустой запрос возвращает всё, несуществующий — пусто
+        XCTAssertEqual(FavoritesSearch.filter(quotes, query: "   ").count, 3)
+        XCTAssertTrue(FavoritesSearch.filter(quotes, query: "несуществующее").isEmpty)
+    }
+
+    func testFirstLaunchDayForNewAndUpgradedUser() {
+        // Новый пользователь без истории -> сегодняшний день
+        let empty = DeviceSchedule()
+        XCTAssertEqual(
+            QuoteScheduler.resolveFirstLaunchDay(stored: nil, schedule: empty, today: "2026-12-23"),
+            "2026-12-23"
+        )
+
+        // Обновление с 0.1.12 -> самый ранний день из DeviceSchedule (не позже today)
+        var upgraded = DeviceSchedule()
+        upgraded.assignments = ["2026-12-05": 1, "2026-12-10": 2]
+        upgraded.localQuotes["2026-12-30"] = Quote(id: -1, text: "Будущая", author: nil)
+        XCTAssertEqual(
+            QuoteScheduler.resolveFirstLaunchDay(stored: nil, schedule: upgraded, today: "2026-12-23"),
+            "2026-12-05"
+        )
+
+        // Уже сохранённый firstLaunchDay не перезаписывается
+        XCTAssertEqual(
+            QuoteScheduler.resolveFirstLaunchDay(stored: "2026-12-15", schedule: upgraded, today: "2026-12-23"),
+            "2026-12-15"
+        )
+    }
+
+    func testResolveDaysStartsAtFirstLaunchDayAndExpandsForEarlierLocalQuote() {
+        let quotes = (1 ... 10).map { Quote(id: $0, text: "Цитата \($0)", author: nil) }
+        let serverDates = QuoteFormatting.dayRange(from: "2026-11-29", through: "2026-12-23")
+
+        // Новый пользователь зашёл 2026-12-22, сегодня 2026-12-23 -> лента только с 2026-12-22
+        var schedule = DeviceSchedule()
+        let days = QuoteScheduler.resolveDays(
+            serverDates: serverDates,
+            quotes: quotes,
+            schedule: &schedule,
+            today: "2026-12-23",
+            firstLaunchDay: "2026-12-22",
+            shuffle: { $0 }
+        )
+        XCTAssertEqual(days.map(\.date), ["2026-12-22", "2026-12-23"])
+
+        // Добавлена локальная цитата на дату ДО первого запуска -> лента расширяется назад до неё
+        schedule.localQuotes["2026-12-20"] = Quote(id: -1, text: "Ранняя локальная", author: nil)
+        let expanded = QuoteScheduler.resolveDays(
+            serverDates: serverDates,
+            quotes: quotes,
+            schedule: &schedule,
+            today: "2026-12-23",
+            firstLaunchDay: "2026-12-22",
+            shuffle: { $0 }
+        )
+        XCTAssertEqual(expanded.map(\.date), ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23"])
+        XCTAssertEqual(expanded.first?.quote.id, -1)
+        // Уже назначенные дни 22 и 23 не изменились
+        XCTAssertEqual(expanded[2].quote.id, days[0].quote.id)
+        XCTAssertEqual(expanded[3].quote.id, days[1].quote.id)
+    }
 }

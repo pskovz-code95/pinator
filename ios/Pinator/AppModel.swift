@@ -8,6 +8,7 @@ private enum Prefs {
     static let notifications = "notificationsOn"
     static let hour = "notificationHour"
     static let minute = "notificationMinute"
+    static let firstLaunchDay = "firstLaunchDay"
 }
 
 @MainActor
@@ -33,6 +34,7 @@ final class AppModel {
     var favorites: [Quote] = []
     var selectedDate = ""
     var today = ""
+    var firstLaunchDay = ""
     var serverURL = ""
     var isRefreshing = false
     var isOffline = false
@@ -64,6 +66,15 @@ final class AppModel {
         favorites = QuoteCache.loadFavorites()
         support = QuoteCache.loadSupport() ?? .bundled
         schedule = QuoteCache.loadSchedule() ?? DeviceSchedule()
+        let storedFirst = defaults.string(forKey: Prefs.firstLaunchDay)
+        firstLaunchDay = QuoteScheduler.resolveFirstLaunchDay(
+            stored: storedFirst,
+            schedule: schedule,
+            today: today
+        )
+        if storedFirst == nil || storedFirst?.isEmpty == true {
+            defaults.set(firstLaunchDay, forKey: Prefs.firstLaunchDay)
+        }
         if let cache = QuoteCache.load() {
             quotes = cache.quotes
             serverDates = cache.assignments.map(\.date)
@@ -71,7 +82,8 @@ final class AppModel {
                 serverDates: serverDates,
                 quotes: quotes,
                 schedule: &schedule,
-                today: today
+                today: today,
+                firstLaunchDay: firstLaunchDay
             )
             QuoteCache.saveSchedule(schedule)
         } else if !schedule.localQuotes.isEmpty {
@@ -79,7 +91,8 @@ final class AppModel {
                 serverDates: [],
                 quotes: [],
                 schedule: &schedule,
-                today: today
+                today: today,
+                firstLaunchDay: firstLaunchDay
             )
         }
         alignSelection()
@@ -157,7 +170,8 @@ final class AppModel {
                 serverDates: serverDates,
                 quotes: quotes,
                 schedule: &schedule,
-                today: today
+                today: today,
+                firstLaunchDay: firstLaunchDay
             )
             QuoteCache.saveSchedule(schedule)
             QuoteCache.save(CacheFile(quotes: quotes, assignments: days))
@@ -293,7 +307,8 @@ final class AppModel {
             serverDates: serverDates,
             quotes: quotes,
             schedule: &schedule,
-            today: today
+            today: today,
+            firstLaunchDay: firstLaunchDay
         )
         QuoteCache.saveSchedule(schedule)
         QuoteCache.save(CacheFile(quotes: quotes, assignments: days))
