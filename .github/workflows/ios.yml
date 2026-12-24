@@ -9,14 +9,15 @@ on:
 
 jobs:
   simulator:
-    # Пул macos-15-intel 10 декабря 2026 перестал выдавать машины (job снимается
-    # через 15 минут: «not acquired by Runner of type hosted»). Поэтому пробуем
-    # три пула параллельно; лишние job, которые так и не получили машину, GitHub
-    # сам снимает. continue-on-error, чтобы снятый дубль не красил весь запуск.
+    # 24 декабря 2026 по решению владельца оставлен только macos-15-intel:
+    # релизы и так собираются на нём, а три пула параллельно (в том числе
+    # macos-26 и macos-15) тратили дефицитные машины и отменялись по очереди.
+    # Вернуть перекрёстную проверку можно, дописав в runner:
+    # [macos-15-intel, macos-26, macos-15].
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15-intel, macos-26, macos-15]
+        runner: [macos-15-intel]
     runs-on: ${{ matrix.runner }}
     continue-on-error: true
     timeout-minutes: 40
